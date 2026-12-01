@@ -30,6 +30,23 @@ final class NameFieldTests: XCTestCase {
         XCTAssertEqual(app.textFields["Table name"].value as? String, "abcdefghijklmnopqrstuvwxyz123456's table")
     }
 
+    func testLongNameIsNotClipped() {
+        let app = XCUIApplication.launched(playerName: "abcdefghijklmnopqrstuvwxyz123456", look: ("felt", "light"))
+        XCTAssertTrue(app.textFields["playerName"].waitForExistence(timeout: 10))
+        audit(app, screen: "start", types: .textClipped)
+        app.attachScreenshot("start-long-name")
+    }
+
+    func testReturnEndsEditingWithoutANewline() {
+        let app = XCUIApplication.launched(storedPlayerName: "")
+        let field = app.textFields["playerName"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.tap()
+        field.typeText("Anna\n")
+        app.waitFor(app.keyboards, "count == %@", 0, "Return did not end editing")
+        XCTAssertEqual(field.value as? String, "Anna")
+    }
+
     func testPrefilledLongNameIsLimitedBeforeEditing() {
         assertPrefilledName(
             "abcdefghijklmnopqrstuvwxyz1234567890ABCD",

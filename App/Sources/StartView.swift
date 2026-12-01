@@ -18,6 +18,7 @@ struct StartView: View {
     /// The save files have been read; until then Create could not ask before replacing a saved game.
     @State private var loaded = false
     @State private var showSettings = false
+    @FocusState private var nameFocused: Bool
     @Environment(\.theme) private var theme
 
     // Cut here too: a burst of keys can outrun the binding and leave a longer value stored (#154).
@@ -40,11 +41,16 @@ struct StartView: View {
             Form {
                 // A cut in a Binding setter keeps the stored value short, but the field then keeps showing the burst
                 // (#154): SwiftUI skips the redraw when the cut value equals the old one.
-                Section { TextField("Name", text: $playerName)
+                // Wraps, so a long name is not clipped (#146). A vertical field types Return as a newline and fires
+                // no onSubmit, so onChange drops the newline and ends editing.
+                Section { TextField("Name", text: $playerName, axis: .vertical)
+                        .lineLimit(1...3)
+                        .focused($nameFocused)
                         .accessibilityIdentifier("playerName")
                         .onChange(of: playerName) { _, new in
                             let edited = Self.editedName(new)
                             if edited != new { playerName = edited }
+                            if new.contains(where: \.isNewline) { nameFocused = false }
                         }
                 } header: { Text("Your name").foregroundStyle(theme.muted) }
                     .themedRow()

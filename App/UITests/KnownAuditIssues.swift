@@ -14,7 +14,6 @@ struct KnownAuditIssue {
 enum KnownAuditIssues {
     static let all: [KnownAuditIssue] = [
         // Start screen.
-        KnownAuditIssue(type: .textClipped, identifier: "playerName", issue: 146),
         // Not app-fixable: these texts use text styles and scale; the audit reports elements that a larger size pushes off screen, and the navigation bar caps Done (Large Content Viewer). Evidence in #144 and #147.
         KnownAuditIssue(type: .dynamicType, identifier: "settingsDone", issue: 144),
         KnownAuditIssue(type: .dynamicType, identifier: "fourColorDeck", issue: 144),
