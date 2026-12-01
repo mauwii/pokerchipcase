@@ -13,9 +13,21 @@ final class NameFieldTests: XCTestCase {
         field.tap()
         field.clearText()
         field.typeText("abcdefghijklmnopqrstuvwxyz123456")
-        // One key at a time: a burst past the limit can outrun the truncation (#154).
+        // One key at a time: a burst past the limit can outrun the field's cut (#154); the next test covers the burst.
         for key in "7890ABCD" { field.typeText(String(key)) }
         XCTAssertEqual(field.value as? String, "abcdefghijklmnopqrstuvwxyz123456")
+    }
+
+    /// A burst past the limit may stay visible in the field, but the name the table uses is cut (#154).
+    func testBurstPastTheLimitStillNamesTheTableWith32Characters() {
+        let app = XCUIApplication.launched(storedPlayerName: "")
+        let field = app.textFields["playerName"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10), "name field not shown")
+        field.tap()
+        field.clearText()
+        field.typeText("abcdefghijklmnopqrstuvwxyz1234567890ABCD")
+        app.buttons["Create table"].tap()
+        XCTAssertEqual(app.textFields["Table name"].value as? String, "abcdefghijklmnopqrstuvwxyz123456's table")
     }
 
     func testPrefilledLongNameIsLimitedBeforeEditing() {

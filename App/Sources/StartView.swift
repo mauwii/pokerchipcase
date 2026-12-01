@@ -20,7 +20,13 @@ struct StartView: View {
     @State private var showSettings = false
     @Environment(\.theme) private var theme
 
-    private var name: String { playerName.trimmingCharacters(in: .whitespacesAndNewlines) }
+    // Cut here too: a burst of keys can outrun the binding and leave a longer value stored (#154).
+    private var name: String { Self.editedName(playerName).trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    /// The input without line breaks, cut to the name limit.
+    private static func editedName(_ input: String) -> String {
+        String(input.filter { !$0.isNewline }.prefix(TableHost.maxNameLength))
+    }
 
     /// "<name>'s table", with the name shortened so it fits the 63-byte Bonjour service name.
     private var defaultTableName: String {
@@ -32,10 +38,13 @@ struct StartView: View {
     var body: some View {
         NavigationStack {
             Form {
+                // A cut in a Binding setter keeps the stored value short, but the field then keeps showing the burst
+                // (#154): SwiftUI skips the redraw when the cut value equals the old one.
                 Section { TextField("Name", text: $playerName)
                         .accessibilityIdentifier("playerName")
                         .onChange(of: playerName) { _, new in
-                            if new.count > TableHost.maxNameLength { playerName = String(new.prefix(TableHost.maxNameLength)) }
+                            let edited = Self.editedName(new)
+                            if edited != new { playerName = edited }
                         }
                 } header: { Text("Your name").foregroundStyle(theme.muted) }
                     .themedRow()
