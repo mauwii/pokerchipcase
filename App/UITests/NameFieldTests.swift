@@ -30,6 +30,17 @@ final class NameFieldTests: XCTestCase {
         XCTAssertEqual(app.textFields["Table name"].value as? String, "abcdefghijklmnopqrstuvwxyz123456's table")
     }
 
+    /// A key typed into a full name is rejected; it must not push the last character out.
+    func testKeyInsideAFullNameKeepsTheName() {
+        let app = XCUIApplication.launched(storedPlayerName: "abcdefghijklmnopqrstuvwxyz123456")
+        let field = app.textFields["playerName"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        // The leading edge puts the caret before the first character.
+        field.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.5)).tap()
+        field.typeText("X")
+        XCTAssertEqual(field.value as? String, "abcdefghijklmnopqrstuvwxyz123456")
+    }
+
     func testLongNameIsNotClipped() {
         let app = XCUIApplication.launched(playerName: "abcdefghijklmnopqrstuvwxyz123456", look: ("felt", "light"))
         XCTAssertTrue(app.textFields["playerName"].waitForExistence(timeout: 10))

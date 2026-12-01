@@ -47,9 +47,11 @@ struct StartView: View {
                         .lineLimit(1...3)
                         .focused($nameFocused)
                         .accessibilityIdentifier("playerName")
-                        .onChange(of: playerName) { _, new in
+                        .onChange(of: playerName) { old, new in
                             let edited = Self.editedName(new)
-                            if edited != new { playerName = edited }
+                            // A full name rejects the key instead of cutting its own last character.
+                            let full = old.count == TableHost.maxNameLength && edited.count == TableHost.maxNameLength
+                            if edited != new { playerName = full ? old : edited }
                             if new.contains(where: \.isNewline) { nameFocused = false }
                         }
                 } header: { Text("Your name").foregroundStyle(theme.muted) }
