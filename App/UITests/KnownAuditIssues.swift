@@ -37,7 +37,11 @@ enum KnownAuditIssues {
         let elementless = {
             let known = all.contains { $0.type == issue.auditType && $0.identifier == nil && $0.screen == screen }
             // Leaves the finding in the result bundle, so an ignored one can still be traced (#171).
-            if known { XCTContext.runActivity(named: "Ignored elementless \(screen) finding: \(issue.compactDescription)") { _ in } }
+            if known {
+                XCTContext.runActivity(named: "Ignored elementless \(screen) finding: \(issue.compactDescription)") { _ in
+                    // Nothing to run: the activity's name is the record.
+                }
+            }
             return known
         }
         guard let element = issue.element else { return elementless() }
