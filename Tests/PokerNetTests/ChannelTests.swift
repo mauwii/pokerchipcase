@@ -114,6 +114,13 @@ struct ChannelTests {
         channel.cancel()
     }
 
+    @Test func closeDeadlineGrowsWithQueuedBytes() {
+        #expect(MessageChannel.closeDeadline(timeout: .seconds(5), perMiB: .seconds(4), queuedBytes: 0) == .seconds(5))
+        #expect(MessageChannel.closeDeadline(timeout: .seconds(5), perMiB: .seconds(4), queuedBytes: 1_048_576) == .seconds(9))
+        #expect(MessageChannel.closeDeadline(timeout: .seconds(5), perMiB: .seconds(4), queuedBytes: 262_144) == .seconds(6))
+        #expect(MessageChannel.closeDeadline(timeout: .milliseconds(500), perMiB: .zero, queuedBytes: 64 << 20) == .milliseconds(500))
+    }
+
     @Test func closeDeliversWhatWasQueuedBefore() async throws {
         let (listener, port, channels) = try await startRecordingListener()
         defer { listener.cancel() }
@@ -141,7 +148,7 @@ struct ChannelTests {
         _ = try await rec.first { $0 == .ready }
         let big = Data(repeating: UInt8(ascii: "a"), count: MessageChannel.maxMessageSize)
         for _ in 0..<64 { sender.send(big) }
-        sender.close(timeout: .milliseconds(500))
+        sender.close(timeout: .milliseconds(500), perMiB: .zero)
         // The deadline's cancel ends the stream through the pending receive (ECANCELED), as any local cancel does,
         // so only the end is checked.
         _ = try await rec.waitForEnd(timeout: .seconds(5))
@@ -156,7 +163,7 @@ struct ChannelTests {
         let sender = MessageChannel(to: loopback(port), code: code4711)
         let rec = EventRecorder(sender.events)
         sender.start()
-        sender.close(timeout: .milliseconds(500))
+        sender.close(timeout: .milliseconds(500), perMiB: .zero)
         _ = try await rec.waitForEnd(timeout: .seconds(5))
     }
 }

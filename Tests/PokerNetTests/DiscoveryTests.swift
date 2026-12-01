@@ -57,6 +57,19 @@ struct DiscoveryTests {
         await host.stop()
     }
 
+    /// A close queued while the service still resolves must not open the TLS connection afterwards (#163).
+    @Test func closeWhileResolvingEndsTheChannel() async throws {
+        let (host, name) = try await advertisedHost()
+        let channel = MessageChannel(to: .service(name: name, type: Wire.serviceType, domain: "local.", interface: nil),
+                                     code: code4711)
+        let rec = EventRecorder(channel.events)
+        channel.start()
+        channel.close()
+        _ = try await rec.waitForEnd(timeout: discoveryTimeout)
+        #expect(await !rec.all.contains(.ready))
+        await host.stop()
+    }
+
     @Test func browserReportsDeniedLocalNetwork() {
         let denied = NWBrowser.State.waiting(.dns(DNSServiceErrorType(kDNSServiceErr_PolicyDenied)))
         #expect(TableBrowser.status(for: denied) == .localNetworkDenied)
