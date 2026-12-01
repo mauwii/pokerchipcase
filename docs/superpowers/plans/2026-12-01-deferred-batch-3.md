@@ -56,10 +56,12 @@
 ### Task 1: Closing while resolving ends the channel (#163)
 
 **Files:**
+
 - Modify: `Sources/PokerNet/MessageChannel.swift:28-31, 74-83, 114-121`
 - Test: `Tests/PokerNetTests/DiscoveryTests.swift`
 
 **Interfaces:**
+
 - Produces: `private var isClosing = false` on `MessageChannel`, set on `queue` by `finish(with:timeout:)`.
 
 - [ ] **Step 1: Write the failing test** in `DiscoveryTests`:
@@ -101,10 +103,12 @@ git commit -m "fix(net): no TLS connection after a close during resolve (#163)"
 ### Task 2: The close deadline grows with the queued bytes (#164)
 
 **Files:**
+
 - Modify: `Sources/PokerNet/MessageChannel.swift:19-20, 57-83`
 - Test: `Tests/PokerNetTests/ChannelTests.swift`
 
 **Interfaces:**
+
 - Consumes: `finish(with:timeout:)` from Task 1.
 - Produces:
   - `static let closeTimeoutPerMiB: Duration = .seconds(4)`
@@ -153,10 +157,12 @@ Then open PR 1 with "Closes #163" and "Closes #164", linking this plan.
 ### Task 3: The stored name never exceeds 32 characters (#154)
 
 **Files:**
+
 - Modify: `App/Sources/StartView.swift:23, 35-39`
 - Test: `App/UITests/NameFieldTests.swift:9-19`
 
 **Interfaces:**
+
 - Produces:
   - `private static func editedName(_ input: String) -> String` in `StartView`: the input without newline characters, cut to `TableHost.maxNameLength` characters.
   - `private var nameBinding: Binding<String>`, whose setter stores `Self.editedName($0)`.
@@ -198,11 +204,13 @@ git commit -m "fix(app): cut the name in the field's binding and where it is rea
 ### Task 4: The name field wraps instead of clipping (#146)
 
 **Files:**
+
 - Modify: `App/Sources/StartView.swift:35-39`
 - Modify: `App/UITests/KnownAuditIssues.swift:18` (delete the `textClipped`/`playerName` entry)
 - Test: `App/UITests/NameFieldTests.swift`
 
 **Interfaces:**
+
 - Consumes: `editedName(_:)` and `nameBinding` from Task 3.
 - Produces: `@FocusState private var nameFocused: Bool` in `StartView`.
 
@@ -253,9 +261,11 @@ git commit -m "fix(app): name field wraps and ends editing on Return (#146)"
 ### Task 5: The start sweep tolerates an elementless Dynamic Type finding (#171)
 
 **Files:**
+
 - Modify: `App/UITests/KnownAuditIssues.swift:19-25, 32-36`
 
 **Interfaces:**
+
 - Consumes: `KnownAuditIssue(type:identifier:screen:issue:)`, `KnownAuditIssues.ignores(_:on:)`.
 
 - [ ] **Step 1: Add the entry** after the #147 entries: `KnownAuditIssue(type: .dynamicType, identifier: nil, screen: "start", issue: 147)`. Add a one-line comment: "An elementless finding from a #147 element that appears or vanishes under load (#171)."
