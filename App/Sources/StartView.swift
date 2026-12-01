@@ -18,9 +18,16 @@ struct StartView: View {
     /// The save files have been read; until then Create could not ask before replacing a saved game.
     @State private var loaded = false
     @State private var showSettings = false
+    @FocusState private var nameFocused: Bool
     @Environment(\.theme) private var theme
 
-    private var name: String { playerName.trimmingCharacters(in: .whitespacesAndNewlines) }
+    // Cut here too: a burst of keys can outrun the binding and leave a longer value stored (#154).
+    private var name: String { Self.editedName(playerName).trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    /// The input without line breaks, cut to the name limit.
+    private static func editedName(_ input: String) -> String {
+        String(input.filter { !$0.isNewline }.prefix(TableHost.maxNameLength))
+    }
 
     /// "<name>'s table", with the name shortened so it fits the 63-byte Bonjour service name.
     private var defaultTableName: String {
@@ -32,10 +39,20 @@ struct StartView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section { TextField("Name", text: $playerName)
+                // A cut in a Binding setter keeps the stored value short, but the field then keeps showing the burst
+                // (#154): SwiftUI skips the redraw when the cut value equals the old one.
+                // Wraps, so a long name is not clipped (#146). A vertical field types Return as a newline and fires
+                // no onSubmit, so onChange drops the newline and ends editing.
+                Section { TextField("Name", text: $playerName, axis: .vertical)
+                        .lineLimit(1...3)
+                        .focused($nameFocused)
                         .accessibilityIdentifier("playerName")
-                        .onChange(of: playerName) { _, new in
-                            if new.count > TableHost.maxNameLength { playerName = String(new.prefix(TableHost.maxNameLength)) }
+                        .onChange(of: playerName) { old, new in
+                            let edited = Self.editedName(new)
+                            // A full name rejects the key instead of cutting its own last character.
+                            let full = old.count == TableHost.maxNameLength && edited.count == TableHost.maxNameLength
+                            if edited != new { playerName = full ? old : edited }
+                            if new.contains(where: \.isNewline) { nameFocused = false }
                         }
                 } header: { Text("Your name").foregroundStyle(theme.muted) }
                     .themedRow()
