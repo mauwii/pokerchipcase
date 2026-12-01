@@ -29,6 +29,8 @@ final class MessageChannel: @unchecked Sendable {
     private var tlsAfterResolving: NWParameters?
     private var isReady = false
     private var isCancelled = false
+    /// Set once a graceful close is queued; a Bonjour service that resolves afterwards gets no TLS connection (#163).
+    private var isClosing = false
 
     init(connection: NWConnection) {
         self.connection = connection
@@ -71,8 +73,10 @@ final class MessageChannel: @unchecked Sendable {
     }
 
     /// A peer that stops reading or stalls the handshake never lets the final send complete (#136).
+    /// A close while the service resolves sends to the resolver and must keep the TLS connection from starting (#163).
     private func finish(with content: Data?, timeout: Duration) {
         queue.async { [self] in
+            isClosing = true
             let connection = connection  // the same one later, even if `run(_:)` replaces it
             connection.send(
                 content: content, contentContext: .finalMessage, isComplete: true,
@@ -112,7 +116,7 @@ final class MessageChannel: @unchecked Sendable {
 
     /// The service resolved: connect again, with TLS, to the address it resolved to.
     private func connectResolved(using tls: NWParameters) {
-        guard !isCancelled else { return }
+        guard !isCancelled, !isClosing else { return connection.cancel() }
         let resolver = connection
         guard let address = resolver.currentPath?.remoteEndpoint else { return fail(ChannelError.closed) }
         tlsAfterResolving = nil
