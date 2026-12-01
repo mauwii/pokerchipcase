@@ -39,7 +39,11 @@ struct CardBackView: View {
                 .overlay {
                     Circle().stroke(.white.opacity(0.9), lineWidth: max(0.5, width * 0.014)).frame(width: width * 0.33)
                     Circle().stroke(.white.opacity(0.5), lineWidth: max(0.5, width * 0.011)).frame(width: width * 0.44)
-                    Text("♠").font(.system(size: width * 0.32)).foregroundStyle(.white)
+                    // Drawn, not a Text: decoration, which the contrast audit would judge as text (#151).
+                    Canvas { context, size in
+                        let suit = Text("♠").font(.system(size: width * 0.32)).foregroundStyle(.white)
+                        context.draw(suit, at: CGPoint(x: size.width / 2, y: size.height / 2))
+                    }
                 }
         case .rays:
             Canvas { context, size in
