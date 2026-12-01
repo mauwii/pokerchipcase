@@ -22,6 +22,8 @@ enum KnownAuditIssues {
         KnownAuditIssue(type: .dynamicType, identifier: "nearbyHeader", issue: 147),
         KnownAuditIssue(type: .dynamicType, identifier: "nearbyTable", issue: 147),
         KnownAuditIssue(type: .dynamicType, identifier: "nearbySearching", issue: 147),
+        // An elementless finding from a #147 element that appears or vanishes under load (#171).
+        KnownAuditIssue(type: .dynamicType, identifier: nil, screen: "start", issue: 147),
         // Table screens (contrast only, see `tableAudit` in SweepTests.swift).
         // Fails in Neon, Rubin and Royal although the pixels pass (6.5:1 and more); the audit's rule here is unknown.
         // In Neon dark it fails whatever the ink and ground: full ink on a flat room (16:1) too, and with the table or
@@ -33,7 +35,10 @@ enum KnownAuditIssues {
     @MainActor
     static func ignores(_ issue: XCUIAccessibilityAuditIssue, on screen: String) -> Bool {
         let elementless = {
-            all.contains { $0.type == issue.auditType && $0.identifier == nil && $0.screen == screen }
+            let known = all.contains { $0.type == issue.auditType && $0.identifier == nil && $0.screen == screen }
+            // Leaves the finding in the result bundle, so an ignored one can still be traced (#171).
+            if known { XCTContext.runActivity(named: "Ignored elementless \(screen) finding: \(issue.compactDescription)") { _ in } }
+            return known
         }
         guard let element = issue.element else { return elementless() }
         // One snapshot reads the identifier in one query; issues often number in the dozens per screen.
