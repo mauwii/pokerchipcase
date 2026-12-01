@@ -18,6 +18,8 @@ enum ChannelError: Error, Equatable {
 final class MessageChannel: @unchecked Sendable {
     static let maxMessageSize = 1_048_576
     static let closeTimeout: Duration = .seconds(5)
+    /// Extra close time per MiB still queued, so a slow but live peer gets the whole handover (#164).
+    static let closeTimeoutPerMiB: Duration = .seconds(4)
     private static let newline = UInt8(ascii: "\n")
 
     let events: AsyncThrowingStream<ChannelEvent, Error>
@@ -28,6 +30,8 @@ final class MessageChannel: @unchecked Sendable {
     /// Set while `connection` only resolves a Bonjour service; the TLS connection to its address uses these.
     private var tlsAfterResolving: NWParameters?
     private var isReady = false
+    /// Bytes handed to `send` and not yet processed by the network stack.
+    private var queuedBytes = 0
     private var isCancelled = false
     /// Set once a graceful close is queued; a Bonjour service that resolves afterwards gets no TLS connection (#163).
     private var isClosing = false
@@ -58,23 +62,35 @@ final class MessageChannel: @unchecked Sendable {
 
     /// Sends one message (must not contain a newline); failures surface as the end of the stream.
     func send(_ data: Data) {
-        queue.async { [self] in connection.send(content: data + [Self.newline], completion: .idempotent) }
+        queue.async { [self] in
+            let content = data + [Self.newline]
+            queuedBytes += content.count
+            // Runs on `queue` for every outcome, so a failed send leaves nothing counted.
+            connection.send(content: content, completion: .contentProcessed { [self] _ in queuedBytes -= content.count })
+        }
     }
 
-    /// Sends a last message, then closes the connection gracefully, or after `timeout` at the latest.
-    func sendAndClose(_ data: Data, timeout: Duration = MessageChannel.closeTimeout) {
-        finish(with: data + [Self.newline], timeout: timeout)
+    /// Sends a last message, then closes the connection gracefully, or after `timeout` plus `perMiB` per MiB
+    /// still queued at the latest (#164).
+    func sendAndClose(_ data: Data, timeout: Duration = MessageChannel.closeTimeout,
+                      perMiB: Duration = MessageChannel.closeTimeoutPerMiB) {
+        finish(with: data + [Self.newline], timeout: timeout, perMiB: perMiB)
     }
 
     /// Closes once every message queued before it has been handed to the network stack, or after `timeout`
-    /// at the latest.
-    func close(timeout: Duration = MessageChannel.closeTimeout) {
-        finish(with: nil, timeout: timeout)
+    /// plus `perMiB` per MiB still queued at the latest (#164).
+    func close(timeout: Duration = MessageChannel.closeTimeout, perMiB: Duration = MessageChannel.closeTimeoutPerMiB) {
+        finish(with: nil, timeout: timeout, perMiB: perMiB)
+    }
+
+    /// How long a close waits for the queued bytes to drain before it cancels the connection.
+    static func closeDeadline(timeout: Duration, perMiB: Duration, queuedBytes: Int) -> Duration {
+        timeout + perMiB * (Double(queuedBytes) / 1_048_576)
     }
 
     /// A peer that stops reading or stalls the handshake never lets the final send complete (#136).
     /// A close while the service resolves sends to the resolver and must keep the TLS connection from starting (#163).
-    private func finish(with content: Data?, timeout: Duration) {
+    private func finish(with content: Data?, timeout: Duration, perMiB: Duration) {
         queue.async { [self] in
             isClosing = true
             let connection = connection  // the same one later, even if `run(_:)` replaces it
@@ -82,7 +98,8 @@ final class MessageChannel: @unchecked Sendable {
                 content: content, contentContext: .finalMessage, isComplete: true,
                 completion: .contentProcessed { _ in connection.cancel() }
             )
-            queue.asyncAfter(deadline: .now() + timeout / .seconds(1)) { connection.cancel() }
+            let deadline = Self.closeDeadline(timeout: timeout, perMiB: perMiB, queuedBytes: queuedBytes + (content?.count ?? 0))
+            queue.asyncAfter(deadline: .now() + deadline / .seconds(1)) { connection.cancel() }
         }
     }
 
