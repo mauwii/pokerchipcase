@@ -189,12 +189,14 @@ struct CardSlotView: View {
 /// Cards inline, e.g. `A♥ K♠`, with hearts and diamonds in the theme's red, or in four colors.
 struct CardsText: View {
     let cards: [Card]
+    /// False where a container speaks the cards: a label longer than the glyphs counts as clipped text.
+    var spoken = true
     @AppStorage("fourColorDeck") private var fourColor = false
     @Environment(\.theme) private var theme
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        Text(attributed).accessibilityLabel(cards.spokenNames)
+        if spoken { Text(attributed).accessibilityLabel(cards.spokenNames) } else { Text(attributed) }
     }
 
     private var attributed: AttributedString {

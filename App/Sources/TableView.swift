@@ -36,7 +36,9 @@ struct TableView: View {
         .background { RoomBackground() }
         .tint(theme.formTint)
         .toolbarBackground(theme.background, for: .navigationBar)
-        .toolbarBackground(.visible, for: .navigationBar)
+        // iOS 18 keeps the bar's background and hairline once the banner has been shown; the table does not
+        // scroll, so it never needs them. The list scrolls under the bar, which needs a ground there.
+        .toolbarBackground(showsList ? .visible : .hidden, for: .navigationBar)
         .sensoryFeedback(.success, trigger: iWon) { _, won in won }
         .onChange(of: state.pots, initial: true) { resetPicks() }
         .onChange(of: state.handNumber) { resetPicks() }
@@ -63,22 +65,24 @@ struct TableView: View {
     private var listBody: some View {
         let inline = typeSize.isAccessibilitySize
         return ScrollViewReader { proxy in
-            ScrollView {
-                VStack(spacing: 10) {
-                    header
-                    dealerHint
-                    BoardAndPot(state: state)
-                    SeatList(state: state, viewer: session.me, seatState: seatState, onTapSeat: onTapSeat)
-                    myBlock
-                    if inline { bottom.id("bar") }
+            VStack(spacing: 0) {
+                ScrollView {
+                    VStack(spacing: 10) {
+                        header
+                        dealerHint
+                        BoardAndPot(state: state)
+                        SeatList(state: state, viewer: session.me, seatState: seatState, onTapSeat: onTapSeat)
+                        myBlock
+                        if inline { bottom.id("bar") }
+                    }
+                    .padding([.horizontal, .bottom])
                 }
-                .padding([.horizontal, .bottom])
+                // Opens on the bar: a scroll in the first render runs before the layout and does nothing.
+                .defaultScrollAnchor(inline ? .bottom : .top)
+                .modifier(NoScrollEdgeEffect())
+                // Below the list, not over it, so no row hides under the bar.
+                if !inline { bottom.padding(.horizontal).padding(.top, 8) }
             }
-            .safeAreaInset(edge: .bottom) {
-                if !inline { bottom.padding(.horizontal).padding(.top, 8).frame(maxWidth: .infinity).background(theme.background) }
-            }
-            // Opens on the bar: a scroll in the first render runs before the layout and does nothing.
-            .defaultScrollAnchor(inline ? .bottom : .top)
             .onChange(of: session.legalActions != nil) { _, myTurn in
                 if inline, myTurn { withAnimation { proxy.scrollTo("bar", anchor: .bottom) } }
             }
@@ -174,6 +178,17 @@ struct TableView: View {
         case .showdown: ShowdownView(session: session, state: state, winners: $winners, pot: $pot)
         case .handComplete: NextHandBar(session: session, state: state)
         default: EmptyView()
+        }
+    }
+}
+
+/// No blur where the list meets the bars: the audit fails text under it whatever the pixels show (#129).
+private struct NoScrollEdgeEffect: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.scrollEdgeEffectHidden(true, for: .all)
+        } else {
+            content
         }
     }
 }

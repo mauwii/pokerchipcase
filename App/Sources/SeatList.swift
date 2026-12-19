@@ -51,18 +51,24 @@ struct SeatList: View {
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(onTapSeat != nil && mark != .dimmed ? .isButton : [])
         .accessibilityAddTraits(mark == .selected ? .isSelected : [])
+        .accessibilityValue(state.showsCards(of: seat) ? seat.holeCards.spokenNames : "")
         .accessibilityIdentifier("seatRow")
     }
 
     /// Button, blinds and turn as text tags, so they read without color and VoiceOver speaks them.
-    private func markers(_ seat: Seat, acting: Bool) -> some View {
-        HStack(spacing: 4) {
-            if seat.id == state.dealerID { tag("D", spoken: "Dealer") }
-            if let blinds = state.blindIDs {
-                if seat.id == blinds.small { tag("SB", spoken: "Small blind") }
-                if seat.id == blinds.big { tag("BB", spoken: "Big blind") }
+    /// Nothing without a tag: an empty stack still takes the row's spacing and indents the name.
+    @ViewBuilder private func markers(_ seat: Seat, acting: Bool) -> some View {
+        let blinds = state.blindIDs
+        let tags = [
+            seat.id == state.dealerID ? ("D", "Dealer") : nil,
+            seat.id == blinds?.small ? ("SB", "Small blind") : nil,
+            seat.id == blinds?.big ? ("BB", "Big blind") : nil,
+            acting ? ("To act", "To act") : nil,
+        ].compactMap { $0 }
+        if !tags.isEmpty {
+            HStack(spacing: 4) {
+                ForEach(tags, id: \.0) { tag($0.0, spoken: $0.1) }
             }
-            if acting { tag("To act", spoken: "To act") }
         }
     }
 
@@ -95,7 +101,8 @@ struct SeatList: View {
             Text("Folded").font(.footnote)
         }
         if state.showsCards(of: seat) {
-            CardsText(cards: seat.holeCards).font(.footnote)
+            // The row speaks them as its value (#153).
+            CardsText(cards: seat.holeCards, spoken: false).font(.footnote).accessibilityHidden(true)
         }
     }
 
