@@ -26,43 +26,12 @@ struct TableView: View {
     private var bannerHint: DealerHint? { session.me == state.dealerID ? state.dealerHint : nil }
     private var showsBanner: Bool { bannerHint != nil }
 
+    @AppStorage("seatLayout") private var seatLayout = SeatLayout.auto
+    @Environment(\.dynamicTypeSize) private var typeSize
+    private var showsList: Bool { seatLayout.showsList(at: typeSize) }
+
     var body: some View {
-        VStack(spacing: 10) {
-            header
-            if let hint = bannerHint {
-                // One compact line: the rest of the screen is tallest with this banner on an iPhone SE.
-                Text(hint.message).font(.subheadline.bold()).frame(maxWidth: .infinity).padding(4)
-                    .background(theme.accent.opacity(0.25), in: .rect(cornerRadius: 8))
-                    .padding(.horizontal)
-            }
-            // One view for every phase, so it keeps its identity and animates into the showdown.
-            RoundTable(state: state, viewer: session.me, seatState: seatState, onTapSeat: onTapSeat)
-            HStack(spacing: 16) {
-                // No taller than the stack block, so the table keeps its size.
-                if let mySeat, mySeat.holeCards.count == 2 {
-                    HoleCardsView(cards: mySeat.holeCards, faceUp: state.isRevealed(mySeat), width: 50)
-                }
-                VStack(spacing: 0) {
-                    // With the dealer banner the label shares a line with the number: the rest of the screen
-                    // is tallest then and must still fit on an iPhone SE.
-                    // One layout that switches, so the number keeps its identity and its transition.
-                    let layout = showsBanner
-                        ? AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8)) : AnyLayout(VStackLayout(spacing: 0))
-                    layout {
-                        Text("Your stack").font(.subheadline).foregroundStyle(theme.muted).accessibilityIdentifier("stackLabel")
-                        Text("\(myStack)").font(.system(size: showsBanner ? 28 : 40, weight: .bold, design: .rounded)).monospacedDigit()
-                            .contentTransition(.numericText()).animation(.default, value: myStack)
-                    }
-                    if let legal = session.legalActions, legal.callAmount > 0 {
-                        Text("To call \(legal.callAmount)").foregroundStyle(theme.muted).accessibilityIdentifier("toCall")
-                    }
-                }
-            }
-            // The table keeps its size, so the slack goes here and the bar stays at the bottom.
-            Spacer(minLength: 0)
-            bottom.padding(.horizontal)
-        }
-        // No side padding for the table: the seat labels use the full width.
+        Group { if showsList { listBody } else { tableBody } }
         .foregroundStyle(theme.text)
         .background { RoomBackground() }
         .tint(theme.formTint)
@@ -71,6 +40,74 @@ struct TableView: View {
         .sensoryFeedback(.success, trigger: iWon) { _, won in won }
         .onChange(of: state.pots, initial: true) { resetPicks() }
         .onChange(of: state.handNumber) { resetPicks() }
+    }
+
+    /// No side padding for the table: the seat labels use the full width.
+    private var tableBody: some View {
+        VStack(spacing: 10) {
+            header
+            dealerHint
+            // One view for every phase, so it keeps its identity and animates into the showdown.
+            RoundTable(state: state, viewer: session.me, seatState: seatState, onTapSeat: onTapSeat)
+            myBlock
+            // The table keeps its size, so the slack goes here and the bar stays at the bottom.
+            Spacer(minLength: 0)
+            bottom.padding(.horizontal)
+        }
+    }
+
+    /// The seats as rows; everything scrolls but the bar, which stays reachable at every text size (#129).
+    private var listBody: some View {
+        ScrollView {
+            VStack(spacing: 10) {
+                header
+                dealerHint
+                BoardAndPot(state: state)
+                SeatList(state: state, viewer: session.me, seatState: seatState, onTapSeat: onTapSeat)
+                myBlock
+            }
+            .padding([.horizontal, .bottom])
+        }
+        .safeAreaInset(edge: .bottom) {
+            bottom.padding(.horizontal).padding(.top, 8).frame(maxWidth: .infinity).background(theme.background)
+        }
+    }
+
+    @ViewBuilder private var dealerHint: some View {
+        if let hint = bannerHint {
+            // One compact line: the rest of the screen is tallest with this banner on an iPhone SE.
+            Text(hint.message).font(.subheadline.bold()).frame(maxWidth: .infinity).padding(4)
+                .background(theme.accent.opacity(0.25), in: .rect(cornerRadius: 8))
+                .padding(.horizontal)
+        }
+    }
+
+    /// The own cards and stack.
+    private var myBlock: some View {
+        HStack(spacing: 16) {
+            // No taller than the stack block, so the table keeps its size.
+            if let mySeat, mySeat.holeCards.count == 2 {
+                HoleCardsView(cards: mySeat.holeCards, faceUp: state.isRevealed(mySeat), width: 50)
+            }
+            VStack(spacing: 0) {
+                // With the dealer banner the label shares a line with the number: the rest of the screen
+                // is tallest then and must still fit on an iPhone SE.
+                // One layout that switches, so the number keeps its identity and its transition.
+                let layout = showsBanner && !showsList
+                    ? AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8)) : AnyLayout(VStackLayout(spacing: 0))
+                layout {
+                    Text("Your stack").font(.subheadline).foregroundStyle(theme.muted).accessibilityIdentifier("stackLabel")
+                    // The list scales the number with the text size; the table keeps its fixed sizes.
+                    Text("\(myStack)")
+                        .font(showsList ? .largeTitle.bold() : .system(size: showsBanner ? 28 : 40, weight: .bold, design: .rounded))
+                        .monospacedDigit()
+                        .contentTransition(.numericText()).animation(.default, value: myStack)
+                }
+                if let legal = session.legalActions, legal.callAmount > 0 {
+                    Text("To call \(legal.callAmount)").foregroundStyle(theme.muted).accessibilityIdentifier("toCall")
+                }
+            }
+        }
     }
 
     private func resetPicks() {

@@ -5,6 +5,8 @@ extension XCUIApplication {
     /// `look` pins the theme and appearance; sweeps never pass it, because a
     /// launch argument wins over the Settings sheet.
     /// `storedPlayerName` seeds the saved preference without overriding subsequent writes.
+    /// `contentSize` is a `UIContentSizeCategory` raw value, e.g. `UICTContentSizeCategoryXXL`;
+    /// `seatLayout` is `auto`, `table` or `list`.
     @discardableResult
     static func launched(
         debugTable: Bool = false,
@@ -13,7 +15,9 @@ extension XCUIApplication {
         fourColorDeck: Bool = false,
         playerName: String? = nil,
         look: (theme: String, appearance: String)? = nil,
-        storedPlayerName: String? = nil
+        storedPlayerName: String? = nil,
+        contentSize: String? = nil,
+        seatLayout: String? = nil
     ) -> XCUIApplication {
         let app = XCUIApplication()
         var args = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
@@ -23,6 +27,8 @@ extension XCUIApplication {
         if fourColorDeck { args += ["-fourColorDeck", "YES"] }
         if let playerName { args += ["-playerName", playerName] }
         if let look { args += ["-theme", look.theme, "-appearance", look.appearance] }
+        if let contentSize { args += ["-UIPreferredContentSizeCategoryName", contentSize] }
+        if let seatLayout { args += ["-seatLayout", seatLayout] }
         app.launchArguments = args
         if let storedPlayerName { app.launchEnvironment["POKERCHIPCASE_STORED_PLAYER_NAME"] = storedPlayerName }
         app.launch()

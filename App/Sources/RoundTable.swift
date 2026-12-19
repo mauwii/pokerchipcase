@@ -2,7 +2,17 @@ import PokerCore
 import SwiftUI
 
 /// How a seat is drawn while the player running the hand picks showdown winners.
-enum SeatMark { case normal, selectable, selected, dimmed }
+enum SeatMark {
+    case normal, selectable, selected, dimmed
+
+    func borderColor(in theme: Theme) -> Color {
+        switch self {
+        case .selected: theme.accent
+        case .selectable: theme.muted
+        case .normal, .dimmed: theme.seatBorder
+        }
+    }
+}
 
 /// Seat labels scale with the table, so the seating looks the same on every phone:
 /// about 80 points on a 375-point table, which keeps 10 seats apart.
@@ -45,7 +55,7 @@ struct RoundTable: View {
                     board(cardWidth: size.width * 0.085)
                         .overlay(alignment: .bottom) {
                             // Narrower than the gap between the side labels, so a long line shrinks or truncates instead of covering them.
-                            Group { if handWinners.isEmpty { pot } else { winnerLines } }
+                            Group { if state.handWinners.isEmpty { pot } else { winnerLines } }
                                 .frame(width: size.width * 0.5).fixedSize(horizontal: false, vertical: true)
                                 .alignmentGuide(.bottom) { $0[.top] - 8 }
                         }
@@ -86,7 +96,7 @@ struct RoundTable: View {
     private func seatLabel(_ seat: Seat, width: CGFloat) -> some View {
         let mark = seatState(seat)
         // Drawn like a picked winner, without the check mark.
-        let look = wonWithHand(seat) ? SeatMark.selected : mark
+        let look = state.wonWithHand(seat) ? SeatMark.selected : mark
         let acting = state.toActIndex.map { state.seats[$0].id } == seat.id
         let delta = seat.stack - seat.stackAtHandStart
         let showsDelta = state.phase == .handComplete && delta != 0
@@ -112,7 +122,7 @@ struct RoundTable: View {
             // One extra row at most: the bet while betting, the cards from the showdown on.
             if state.config.digitalCards, state.phase == .betting, seat.roundBet > 0 {
                 bet(seat.roundBet)
-            } else if revealed(seat) {
+            } else if state.showsCards(of: seat) {
                 CardsText(cards: seat.holeCards).font(.caption2).accessibilityIdentifier("seatCards")
             }
         }
@@ -137,7 +147,7 @@ struct RoundTable: View {
                     .phaseAnimator([1.0, 0.4]) { ring, opacity in ring.opacity(opacity) } animation: { _ in .easeInOut(duration: 0.8) }
             } else {
                 RoundedRectangle(cornerRadius: 8).strokeBorder(
-                    borderColor(look),
+                    look.borderColor(in: theme),
                     lineWidth: look == .selected ? 2 : 1)
             }
         }
@@ -148,17 +158,6 @@ struct RoundTable: View {
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(onTapSeat != nil && mark != .dimmed ? .isButton : [])
         .accessibilityAddTraits(mark == .selected ? .isSelected : [])
-    }
-
-    /// The seat's cards are on the table for everyone; only digital games have cards.
-    private func revealed(_ seat: Seat) -> Bool { state.config.digitalCards && state.isRevealed(seat) }
-
-    // ponytail: a winner is a revealed seat that gained chips or holds the best revealed hand (the main-pot winner always does, which covers chops); a side-pot winner with a lesser hand who still lost chips overall is not marked, keep the winners in GameState if that matters
-    private func wonWithHand(_ seat: Seat) -> Bool {
-        guard state.phase == .handComplete, revealed(seat) else { return false }
-        if seat.stack > seat.stackAtHandStart { return true }
-        let best = state.seats.filter(revealed).compactMap { state.handValue(of: $0) }.max()
-        return best != nil && state.handValue(of: seat) == best
     }
 
     /// Five places, so the row does not jump while the cards are dealt.
@@ -173,19 +172,12 @@ struct RoundTable: View {
         }
     }
 
-    /// Revealed seats that won the hand (chips gained or best hand, so chops count), with their hands, in seat order.
-    private var handWinners: [(Seat, HandValue)] {
-        state.seats.filter(wonWithHand).compactMap { seat in state.handValue(of: seat).map { (seat, $0) } }
-    }
-
     /// After the payout: the winning hands, then the winners, where the empty pot was.
     private var winnerLines: some View {
-        let winners = handWinners
-        // Each hand once, e.g. "Flush · Two pair" when a side pot went to another hand.
-        let hands = winners.map(\.1.name).reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
+        let lines = state.winnerLines
         return VStack(spacing: 2) {
-            Text(hands.joined(separator: " · ")).font(.caption).accessibilityIdentifier("winningHands")
-            Text(winners.map(\.0.name).joined(separator: ", ")).font(.caption.bold()).accessibilityIdentifier("winners")
+            Text(lines.hands).font(.caption).accessibilityIdentifier("winningHands")
+            Text(lines.names).font(.caption.bold()).accessibilityIdentifier("winners")
         }
         .lineLimit(1).minimumScaleFactor(0.7)
         .seatPlate(theme)
@@ -202,21 +194,13 @@ struct RoundTable: View {
                     .accessibilityIdentifier("pot")
             }
             if state.pots.count > 1 {
-                Text(state.pots.indices.map { potName($0, of: state.pots.count) + " " + state.pots[$0].amount.formatted() }.joined(separator: " · "))
+                Text(state.potsLine)
                     // Full onTable, not theme.muted (tuned for the room) or a faded one: light felts leave no room for less.
                     .font(.caption2)
             }
         }
         .foregroundStyle(theme.onTable)
         .onTableShadow(theme.onTableShadow)
-    }
-
-    private func borderColor(_ mark: SeatMark) -> Color {
-        switch mark {
-        case .selected: theme.accent
-        case .selectable: theme.muted
-        case .normal, .dimmed: theme.seatBorder
-        }
     }
 
     private func seatOpacity(_ mark: SeatMark, folded: Bool) -> Double {
@@ -255,7 +239,7 @@ struct RoundTable: View {
     }
 }
 
-private extension View {
+extension View {
     /// Seat ink on the seat fill with its border: readable on every felt.
     func seatPlate(_ theme: Theme) -> some View {
         foregroundStyle(theme.seatText)
@@ -263,10 +247,43 @@ private extension View {
             .background(theme.seat, in: .rect(cornerRadius: 8))
             .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(theme.seatBorder, lineWidth: 1))
     }
+}
 
+private extension View {
     /// A soft dark shadow under light text on a light felt, where the theme asks for it.
     @ViewBuilder func onTableShadow(_ on: Bool) -> some View {
         if on { shadow(color: .black.opacity(0.35), radius: 1) } else { self }
+    }
+}
+
+extension GameState {
+    /// The seat's cards are on the table for everyone; only digital games have cards.
+    func showsCards(of seat: Seat) -> Bool { config.digitalCards && isRevealed(seat) }
+
+    // ponytail: a winner is a revealed seat that gained chips or holds the best revealed hand (the main-pot winner always does, which covers chops); a side-pot winner with a lesser hand who still lost chips overall is not marked, keep the winners in GameState if that matters
+    func wonWithHand(_ seat: Seat) -> Bool {
+        guard phase == .handComplete, showsCards(of: seat) else { return false }
+        if seat.stack > seat.stackAtHandStart { return true }
+        let best = seats.filter(showsCards).compactMap { handValue(of: $0) }.max()
+        return best != nil && handValue(of: seat) == best
+    }
+
+    /// Revealed seats that won the hand (chips gained or best hand, so chops count), with their hands, in seat order.
+    var handWinners: [(Seat, HandValue)] {
+        seats.filter(wonWithHand).compactMap { seat in handValue(of: seat).map { (seat, $0) } }
+    }
+
+    /// After the payout: the winning hands, each once (e.g. "Flush · Two pair" when a side pot went to another hand),
+    /// and the winners' names.
+    var winnerLines: (hands: String, names: String) {
+        let winners = handWinners
+        let hands = winners.map(\.1.name).reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
+        return (hands.joined(separator: " · "), winners.map(\.0.name).joined(separator: ", "))
+    }
+
+    /// Every pot by name and amount, e.g. "Main 120 · Side 50".
+    var potsLine: String {
+        pots.indices.map { potName($0, of: pots.count) + " " + pots[$0].amount.formatted() }.joined(separator: " · ")
     }
 }
 

@@ -28,7 +28,7 @@ struct ShowdownView: View {
                     }
                     .pickerStyle(.segmented)
                 }
-                Text("Tap the winners on the table").font(.caption).foregroundStyle(theme.muted)
+                Text("Tap the winners' seats").font(.caption).foregroundStyle(theme.muted)
                 Button("Pay out") { payOut() }
                     .buttonStyle(ThemeButtonStyle())
                     .disabled(session.isSending || !ready)
