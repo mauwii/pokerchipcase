@@ -17,7 +17,7 @@ final class StartScreenTests: XCTestCase {
     }
 
     func testStartScreenWithASavedGame() {
-        let table = XCUIApplication.launched(debugTable: true, stop: "lobby", playerName: "Tester")
+        let table = XCUIApplication.launched(debugStop: "lobby", playerName: "Tester")
         // The host save exists once the table screen is up.
         XCTAssertTrue(table.buttons["Table"].waitForExistence(timeout: 30), "table screen not shown")
         table.terminate()
@@ -43,7 +43,7 @@ final class TurnTableSweepTests: XCTestCase {
     }
 
     func testTurnTableSweep() {
-        let app = XCUIApplication.launched(debugTable: true, stop: "turn", playerName: "Tester")
+        let app = XCUIApplication.launched(debugStop: "turn", playerName: "Tester")
         app.waitForTableStop("turn")
         app.sweepThemes(screen: "table-turn", auditTypes: tableAudit) { openTableSettings(app) }
     }
@@ -56,7 +56,7 @@ final class PayoutTableSweepTests: XCTestCase {
     }
 
     func testPayoutTableSweep() {
-        let app = XCUIApplication.launched(debugTable: true, stop: "payout", digitalCards: true, fourColorDeck: true, playerName: "Tester")
+        let app = XCUIApplication.launched(debugStop: "payout", deck: .fourColor, playerName: "Tester")
         app.waitForTableStop("payout")
         app.sweepThemes(screen: "table-payout", auditTypes: tableAudit) { openTableSettings(app) }
     }
@@ -70,7 +70,7 @@ final class ListTurnSweepTests: XCTestCase {
 
     /// At an accessibility text size, so Auto must pick the list.
     func testListTurnSweep() {
-        let app = XCUIApplication.launched(debugTable: true, stop: "turn", playerName: "Tester",
+        let app = XCUIApplication.launched(debugStop: "turn", playerName: "Tester",
                                            contentSize: "UICTContentSizeCategoryAccessibilityL")
         app.waitForTableStop("turn")
         XCTAssertTrue(app.descendants(matching: .any)["seatRow"].exists, "Auto did not show the list")
@@ -85,7 +85,7 @@ final class ListPayoutSweepTests: XCTestCase {
     }
 
     func testListPayoutSweep() {
-        let app = XCUIApplication.launched(debugTable: true, stop: "payout", digitalCards: true, fourColorDeck: true,
+        let app = XCUIApplication.launched(debugStop: "payout", deck: .fourColor,
                                            playerName: "Tester", seatLayout: "list")
         app.waitForTableStop("payout")
         // No contrast: the audit scrolls this long list itself and measures rows on the move, which fails them

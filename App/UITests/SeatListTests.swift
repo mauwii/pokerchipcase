@@ -22,7 +22,7 @@ final class SeatListTests: XCTestCase {
     }
 
     func testListShowsButtonBlindsAndTurn() {
-        let app = XCUIApplication.launched(debugTable: true, stop: "turn", playerName: "Tester", seatLayout: "list")
+        let app = XCUIApplication.launched(debugStop: "turn", playerName: "Tester", seatLayout: "list")
         app.waitForTableStop("turn")
         XCTAssertEqual(app.seatRows.count, 10)
         for marker in ["Dealer", "Small blind", "Big blind", "To act"] {
@@ -35,21 +35,21 @@ final class SeatListTests: XCTestCase {
     }
 
     func testAutoShowsTheListAboveLarge() {
-        let app = XCUIApplication.launched(debugTable: true, stop: "turn", playerName: "Tester",
+        let app = XCUIApplication.launched(debugStop: "turn", playerName: "Tester",
                                            contentSize: "UICTContentSizeCategoryXXL")
         app.waitForTableStop("turn")
         XCTAssertGreaterThan(app.seatRows.count, 0, "Auto did not show the list at XXL")
     }
 
     func testAutoShowsTheTableAtLarge() {
-        let app = XCUIApplication.launched(debugTable: true, stop: "turn", playerName: "Tester")
+        let app = XCUIApplication.launched(debugStop: "turn", playerName: "Tester")
         app.waitForTableStop("turn")
         // The turn stop shows the table screen; without rows, it shows the round table.
         XCTAssertEqual(app.seatRows.count, 0)
     }
 
     func testShowdownPicksWinnersInTheList() {
-        let app = XCUIApplication.launched(debugTable: true, stop: "showdown", playerName: "Tester", seatLayout: "list")
+        let app = XCUIApplication.launched(debugStop: "showdown", playerName: "Tester", seatLayout: "list")
         let payOut = app.buttons["Pay out"]
         XCTAssertTrue(payOut.waitForExistence(timeout: 120), "showdown not reached")
         let eligible = app.seatRows.matching(NSPredicate(format: "elementType == %d", XCUIElement.ElementType.button.rawValue))
@@ -62,7 +62,7 @@ final class SeatListTests: XCTestCase {
     /// A winner picked in the list stays picked when Seats switches to Table and back, and when the theme changes.
     /// No Seats launch argument: it would outrank the setting. Ends on Auto and Felt for later tests on this clone.
     func testPickSurvivesLayoutAndThemeSwitches() {
-        let app = XCUIApplication.launched(debugTable: true, stop: "showdown", playerName: "Tester")
+        let app = XCUIApplication.launched(debugStop: "showdown", playerName: "Tester")
         XCTAssertTrue(app.buttons["Pay out"].waitForExistence(timeout: 120), "showdown not reached")
         app.changeSettings { app.segmentedControls.buttons["List"].tap() }
         let eligible = app.seatRows.matching(NSPredicate(format: "elementType == %d", XCUIElement.ElementType.button.rawValue))
@@ -88,7 +88,7 @@ final class SeatListTests: XCTestCase {
 
     /// Removing the big blind while their bet stands folds the row; the blinds keep their seats.
     func testRemovedBlindFoldsAndKeepsTheBlinds() {
-        let app = XCUIApplication.launched(debugTable: true, stop: "turn", playerName: "Tester", seatLayout: "list")
+        let app = XCUIApplication.launched(debugStop: "turn", playerName: "Tester", seatLayout: "list")
         app.waitForTableStop("turn")
         let bigBlind = app.seatRows.matching(NSPredicate(format: "label CONTAINS %@", "Big blind")).firstMatch
         let before = bigBlind.label
@@ -106,7 +106,7 @@ final class SeatListTests: XCTestCase {
     }
 
     func testEveryControlIsReachableAtTheLargestText() {
-        let app = XCUIApplication.launched(debugTable: true, stop: "turn", playerName: "Tester",
+        let app = XCUIApplication.launched(debugStop: "turn", playerName: "Tester",
                                            contentSize: "UICTContentSizeCategoryAccessibilityXXXL")
         app.waitForTableStop("turn")
         app.waitFor(app.buttons["Fold"], "isHittable == %@", true, "Fold off screen")
@@ -124,7 +124,7 @@ final class SeatListTests: XCTestCase {
     }
 
     func testTableModeKeepsTheBarOnScreenAtTheLargestText() {
-        let app = XCUIApplication.launched(debugTable: true, stop: "turn", playerName: "Tester",
+        let app = XCUIApplication.launched(debugStop: "turn", playerName: "Tester",
                                            contentSize: "UICTContentSizeCategoryAccessibilityXXXL", seatLayout: "table")
         app.waitForTableStop("turn")
         XCTAssertTrue(app.buttons["Fold"].isHittable, "Fold off screen")

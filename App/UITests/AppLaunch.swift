@@ -1,5 +1,8 @@
 import XCTest
 
+/// The debug game's cards: physical (none on screen), or digital in the two- or four-color deck.
+enum TestDeck { case physical, twoColor, fourColor }
+
 extension XCUIApplication {
     /// Launches the app in English with the given debug launch arguments.
     /// `look` pins the theme and appearance; sweeps never pass it, because a
@@ -7,12 +10,11 @@ extension XCUIApplication {
     /// `storedPlayerName` seeds the saved preference without overriding subsequent writes.
     /// `contentSize` is a `UIContentSizeCategory` raw value, e.g. `UICTContentSizeCategoryXXL`;
     /// `seatLayout` is `auto`, `table` or `list`.
+    /// `debugStop` starts a debug table that rests at that stop: `turn`, `showdown` or `payout`.
     @discardableResult
     static func launched(
-        debugTable: Bool = false,
-        stop: String? = nil,
-        digitalCards: Bool = false,
-        fourColorDeck: Bool = false,
+        debugStop: String? = nil,
+        deck: TestDeck = .physical,
         playerName: String? = nil,
         look: (theme: String, appearance: String)? = nil,
         storedPlayerName: String? = nil,
@@ -21,10 +23,9 @@ extension XCUIApplication {
     ) -> XCUIApplication {
         let app = XCUIApplication()
         var args = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
-        if debugTable { args.append("-debugTable") }
-        if let stop { args += ["-debugStop", stop] }
-        if digitalCards { args += ["-digitalCards", "YES"] }
-        if fourColorDeck { args += ["-fourColorDeck", "YES"] }
+        if let debugStop { args += ["-debugTable", "-debugStop", debugStop] }
+        if deck != .physical { args += ["-digitalCards", "YES"] }
+        if deck == .fourColor { args += ["-fourColorDeck", "YES"] }
         if let playerName { args += ["-playerName", playerName] }
         if let look { args += ["-theme", look.theme, "-appearance", look.appearance] }
         if let contentSize { args += ["-UIPreferredContentSizeCategoryName", contentSize] }
