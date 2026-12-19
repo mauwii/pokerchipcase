@@ -4,8 +4,8 @@ An iOS app that replaces the poker chip case at a Texas Hold'em night among frie
 
 <p>
   <img src="docs/images/lobby.png" width="16%" alt="Lobby with the table code the other players join with">
-  <img src="docs/images/table.png" width="16%" alt="Round table in the Felt theme in the middle of a hand, with the flop in the four-color deck">
   <img src="docs/images/settings.png" width="16%" alt="Settings with a small table for each theme, brightness, seat layout and the card options">
+  <img src="docs/images/table.png" width="16%" alt="Round table in the Felt theme in the middle of a hand, with the flop in the four-color deck">
   <img src="docs/images/showdown.png" width="16%" alt="Showdown with real cards in the Rubin theme: tap the winners' seats, then pay out">
   <img src="docs/images/payout.png" width="16%" alt="End of a hand in the Royal theme, dark: the board, every hand, the winning hand and every player's win or loss">
   <img src="docs/images/list.png" width="16%" alt="The seat list for large text in the Neon theme, dark, with the dealer and blind tags">

@@ -37,8 +37,8 @@ digital="-digitalCards YES -fourColorDeck YES"
 # shellcheck disable=SC2086 # $digital is several launch arguments on purpose.
 {
     shot lobby 12 -debugStop lobby -theme felt -appearance light
-    shot table 35 -debugStop flop -theme felt -appearance light $digital
     shot settings 15 -debugStop turn -theme felt -appearance light -fourColorDeck YES -debugSettings
+    shot table 35 -debugStop flop -theme felt -appearance light $digital
     shot showdown 75 -debugStop showdown -theme ruby -appearance light -digitalCards NO
     shot payout 80 -debugStop payout -theme royal -appearance dark $digital
     shot list 35 -debugStop flop -theme neon -appearance dark -seatLayout list $digital \
