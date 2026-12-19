@@ -16,18 +16,15 @@ xcrun simctl install "$SIM" .build/app/Build/Products/Debug-iphonesimulator/Poke
 xcrun simctl status_bar "$SIM" override --time 9:41 --batteryState charged --batteryLevel 100 \
     --wifiBars 3 --cellularMode notSupported
 
-# shot <file> <-debugStop> <-theme> <-appearance> <-digitalCards> <seconds until the scene is reached>
+# shot <file> <seconds until the scene is reached> <launch arguments...>
 shot() {
     name=$1
+    seconds=$2
+    shift 2
     file=$OUT/$name.png
-    stop=$2
-    theme=$3
-    appearance=$4
-    digital=$5
-    seconds=$6
     xcrun simctl terminate "$SIM" "$APP_ID" 2>/dev/null || true
-    xcrun simctl launch "$SIM" "$APP_ID" -debugTable -playerName Alex -debugStop "$stop" -theme "$theme" \
-        -appearance "$appearance" -digitalCards "$digital" -AppleLanguages "(en)" -AppleLocale en_US >/dev/null
+    xcrun simctl launch "$SIM" "$APP_ID" -debugTable -playerName Alex -AppleLanguages "(en)" -AppleLocale en_US \
+        "$@" >/dev/null
     sleep "$seconds"
     xcrun simctl io "$SIM" screenshot "$RAW/$name.png" >/dev/null 2>&1
     # 600 points wide, 6 bits per channel: keeps each file under 500 KB. 256-color quantizing
@@ -36,9 +33,14 @@ shot() {
     echo "$file"
 }
 
-shot lobby lobby felt light NO 12
-shot table turn felt light NO 25
-shot showdown showdown felt light NO 75
-shot payout payout felt light NO 80
-shot cards payout felt light YES 80
-shot neon turn neon dark YES 25
+digital="-digitalCards YES -fourColorDeck YES"
+# shellcheck disable=SC2086 # $digital is several launch arguments on purpose.
+{
+    shot lobby 12 -debugStop lobby -theme felt -appearance light
+    shot table 35 -debugStop flop -theme felt -appearance light $digital
+    shot settings 15 -debugStop turn -theme felt -appearance light -fourColorDeck YES -debugSettings
+    shot showdown 75 -debugStop showdown -theme ruby -appearance light -digitalCards NO
+    shot payout 80 -debugStop payout -theme royal -appearance dark $digital
+    shot list 35 -debugStop flop -theme neon -appearance dark -seatLayout list $digital \
+        -UIPreferredContentSizeCategoryName UICTContentSizeCategoryXXXL
+}
