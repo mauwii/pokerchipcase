@@ -115,7 +115,7 @@ struct TableView: View {
                     Text("Your stack").font(.subheadline).foregroundStyle(theme.muted).accessibilityIdentifier("stackLabel")
                     // The list scales the number with the text size; the table keeps its fixed sizes.
                     Text("\(myStack)")
-                        .font(showsList ? .largeTitle.bold() : .system(size: showsBanner ? 28 : 40, weight: .bold, design: .rounded))
+                        .font(stackFont)
                         .monospacedDigit()
                         .contentTransition(.numericText()).animation(.default, value: myStack)
                 }
@@ -124,6 +124,11 @@ struct TableView: View {
                 }
             }
         }
+    }
+
+    private var stackFont: Font {
+        if showsList { return .largeTitle.bold() }
+        return .system(size: showsBanner ? 28 : 40, weight: .bold, design: .rounded)
     }
 
     private func resetPicks() {

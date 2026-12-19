@@ -76,9 +76,13 @@ struct SeatList: View {
     private func numbers(_ seat: Seat, picked: Bool) -> some View {
         let delta = seat.stack - seat.stackAtHandStart
         let showsDelta = state.phase == .handComplete && delta != 0
-        let amount = showsDelta
-            ? Text(delta > 0 ? "+\(delta)" : "−\(-delta)").foregroundStyle(delta > 0 ? theme.green : theme.red)
-            : Text("\(seat.stack)")
+        let amount: Text
+        if showsDelta {
+            let gain = delta > 0
+            amount = Text(gain ? "+\(delta)" : "−\(-delta)").foregroundStyle(gain ? theme.green : theme.red)
+        } else {
+            amount = Text("\(seat.stack)")
+        }
         return HStack(spacing: 6) {
             amount.monospacedDigit() + Text(picked ? " ✓" : "")
             if state.phase == .betting, seat.roundBet > 0 {
