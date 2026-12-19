@@ -19,6 +19,7 @@ struct PokerChipCaseApp: App {
         }
         Appearance.checkMigration()
         CardBackPattern.checkMonogram()
+        ThemeName.checkCardInks()
         #endif
     }
 
