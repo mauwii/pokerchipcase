@@ -562,6 +562,7 @@ Expected: FAIL. Either a "Call"/"Raise to" button or the bar is clipped in the l
 
 Run: the UI test command from AGENTS.md.
 Expected: green. Check two screenshots:
+
 - `list-ax5`: the buttons are stacked and the header scrolls.
 - `table-ax5`: the table looks as it does at the default size.
 
