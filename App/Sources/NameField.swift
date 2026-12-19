@@ -15,6 +15,12 @@ struct NameField: UIViewRepresentable {
         return old.count == limit && cut.count == limit && cut != new ? old : cut
     }
 
+    /// Whether the view takes the bound text: only on a change, so the caret stays where it is, and never during an
+    /// IME composition, whose marked text the binding does not hold yet.
+    static func syncs(viewText: String, text: String, composing: Bool) -> Bool {
+        !composing && viewText != text
+    }
+
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
     func makeUIView(context: Context) -> UITextView {
@@ -37,8 +43,7 @@ struct NameField: UIViewRepresentable {
 
     func updateUIView(_ view: UITextView, context: Context) {
         context.coordinator.parent = self
-        // Only on a change, so the caret stays where it is.
-        if view.text != text {
+        if NameField.syncs(viewText: view.text, text: text, composing: view.markedTextRange != nil) {
             view.text = text
             context.coordinator.old = text
         }
@@ -70,6 +75,11 @@ struct NameField: UIViewRepresentable {
             if textView.markedTextRange == nil { selection = textView.selectedRange }
         }
 
+        /// A composition committed by leaving the field may end without a change call: cut and store it here.
+        func textViewDidEndEditing(_ textView: UITextView) {
+            textViewDidChange(textView)
+        }
+
         func textViewDidChange(_ textView: UITextView) {
             // Cut once an IME composition ends, not in the middle of it.
             guard textView.markedTextRange == nil else { return }
@@ -98,6 +108,10 @@ extension NameField {
         assert(edited(old: "Anna", new: "Anna\n", limit: 32) == "Anna")
         assert(edited(old: short, new: short + "👩🏽‍💻e\u{301}", limit: 32) == short + "👩🏽‍💻")
         assert(edited(old: "Bo", new: "Bob", limit: 32) == "Bob")
+        // A redraw during an IME composition keeps it: the bound text lacks the marked text until it ends.
+        assert(!syncs(viewText: "あ", text: "", composing: true))
+        assert(syncs(viewText: "Bo", text: "Bob", composing: false))
+        assert(!syncs(viewText: "Bob", text: "Bob", composing: false))
     }
 }
 #endif
