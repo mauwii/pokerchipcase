@@ -77,7 +77,9 @@ struct TableView: View {
             .safeAreaInset(edge: .bottom) {
                 if !inline { bottom.padding(.horizontal).padding(.top, 8).frame(maxWidth: .infinity).background(theme.background) }
             }
-            .onChange(of: session.legalActions != nil, initial: true) { _, myTurn in
+            // Opens on the bar: a scroll in the first render runs before the layout and does nothing.
+            .defaultScrollAnchor(inline ? .bottom : .top)
+            .onChange(of: session.legalActions != nil) { _, myTurn in
                 if inline, myTurn { withAnimation { proxy.scrollTo("bar", anchor: .bottom) } }
             }
         }

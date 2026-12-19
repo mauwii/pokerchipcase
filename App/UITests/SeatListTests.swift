@@ -53,7 +53,7 @@ final class SeatListTests: XCTestCase {
         let app = XCUIApplication.launched(debugTable: true, stop: "turn", playerName: "Tester",
                                            contentSize: "UICTContentSizeCategoryAccessibilityXXXL")
         app.waitForTableStop("turn")
-        XCTAssertTrue(app.buttons["Fold"].isHittable, "Fold off screen")
+        app.waitFor(app.buttons["Fold"], "isHittable == %@", true, "Fold off screen")
         for prefix in ["Call", "Raise to"] {
             XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", prefix)).firstMatch.isHittable, prefix)
         }
