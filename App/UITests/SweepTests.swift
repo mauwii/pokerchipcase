@@ -29,14 +29,8 @@ final class StartScreenTests: XCTestCase {
 
     func testStartScreenSweep() {
         let app = XCUIApplication.launched(playerName: "Tester")
-        app.waitFor(app.buttons["Create table"], "isEnabled == %@", true, "start screen did not finish loading")
-        // Discard every save an earlier test left (host game and seat ticket), so the sweep sees a clean start.
-        let discards = app.buttons.matching(NSPredicate(format: "label == %@", "Discard"))
-        while discards.count > 0 {
-            let count = discards.count
-            discards.firstMatch.tap()
-            app.waitFor(discards, "count < %@", count, "saved game not discarded")
-        }
+        // So the sweep sees a clean start.
+        app.discardSavedGames()
         XCTAssertFalse(app.buttons["resumeGame"].exists, "saved game still offered")
         app.sweepThemes(screen: "start", auditsSettings: true) { app.navigationBars.buttons["Settings"].tap() }
     }

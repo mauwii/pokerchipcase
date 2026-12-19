@@ -59,7 +59,7 @@ struct SettingsView: View {
                         Text("Back pattern").accessibilityIdentifier("backPattern")
                     }
                 } header: {
-                    Text("Cards").foregroundStyle(theme.muted)
+                    Text("Cards").foregroundStyle(theme.muted).accessibilityIdentifier("cardsHeader")
                 }
                 .themedRow()
 

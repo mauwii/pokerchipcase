@@ -52,6 +52,20 @@ extension XCUIApplication {
     }
 }
 
+extension XCUIApplication {
+    /// Waits for the start screen to load, then discards every save an earlier test on this simulator left
+    /// (host game and seat ticket), so Create opens its sheet instead of asking to replace a game.
+    func discardSavedGames() {
+        waitFor(buttons["Create table"], "isEnabled == %@", true, "start screen did not finish loading")
+        let discards = buttons.matching(NSPredicate(format: "label == %@", "Discard"))
+        while discards.count > 0 {
+            let count = discards.count
+            discards.firstMatch.tap()
+            waitFor(discards, "count < %@", count, "saved game not discarded")
+        }
+    }
+}
+
 extension XCUIElement {
     /// Deletes the current text value, if any. Taps the trailing edge first so
     /// the caret sits at the end, where delete keys remove text.
