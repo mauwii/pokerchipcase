@@ -21,10 +21,11 @@ private let royalChips = [Color(hex: 0xc0392b), Color(hex: 0xf2f4f7), Color(hex:
 private let neonChips = [Color(hex: 0x38e1b0), Color(hex: 0x5b6cff), Color(hex: 0xff9f68)]
 /// Card face ground, suit inks (blue and green only for the four-color deck) and an optional face edge.
 private typealias CardInk = (face: Color, text: Color, red: Color, blue: Color, green: Color, edge: Color?)
+// Card inks reach 5.5:1 on their face: at 4.7:1 the audit flags a small rank as nearly passed (#176).
 private let fourColorBlue = Color(hex: 0x1f5fbf)
-private let fourColorGreen = Color(hex: 0x1b7a40)
+private let fourColorGreen = Color(hex: 0x186e3a)
 /// Felt, Rubin and Royal share the cream card.
-private let cream: CardInk = (Color(hex: 0xf6efdf), Color(hex: 0x16181d), Color(hex: 0xc0392b), fourColorBlue, fourColorGreen, nil)
+private let cream: CardInk = (Color(hex: 0xf6efdf), Color(hex: 0x16181d), Color(hex: 0xad3327), fourColorBlue, fourColorGreen, nil)
 
 private extension Rail {
     static let wood = Rail(
@@ -102,7 +103,7 @@ private extension Theme {
         line: Color(hex: 0x12b88a).opacity(0.55), seat: Color.white, seatBorder: Color(hex: 0x1a2233).opacity(0.18),
         seatText: 0x1a2233, text: 0x1a2233, onTable: 0x1a2233, lightSeat: true, mutedOpacity: 0.9,
         accent: Color(hex: 0x12b88a), onAccent: Color(hex: 0x06110d), formTint: Color(hex: 0x1a2233), fold: 0xd5dbe6, onFold: 0x1a2233,
-        chips: neonChips, card: (Color.white, Color(hex: 0x16181d), Color(hex: 0xd63b3b), fourColorBlue, fourColorGreen, nil))
+        chips: neonChips, card: (Color.white, Color(hex: 0x16181d), Color(hex: 0xbe3535), fourColorBlue, fourColorGreen, nil))
 
     static let neonDark = Theme(
         room: [0x141b29, 0x090c12, 0x020304], surface: [0x252c3c, 0x12151e, 0x090b10],
@@ -141,3 +142,34 @@ private extension Theme {
         seatText: 0xf3efe4, text: 0xeef1f8, onTable: 0xf6f1e4,
         accent: Color(hex: 0xf2f4f7), onAccent: Color(hex: 0x14234a), fold: 0x6a2530, chips: royalChips)
 }
+
+#if DEBUG
+extension ThemeName {
+    /// Self-check, run at launch: every card ink reaches 5:1 on its face. At 4.7:1 the audit flags a small rank (#176).
+    static func checkCardInks() {
+        for name in allCases {
+            for scheme in [ColorScheme.light, .dark] {
+                let theme = name.palette(for: scheme)
+                for ink in [theme.cardText, theme.cardRed, theme.cardBlue, theme.cardGreen] {
+                    assert(contrast(ink, theme.cardFace) >= 5, "\(name) \(scheme): card ink below 5:1 on its face")
+                }
+            }
+        }
+    }
+
+    /// WCAG contrast ratio of two opaque colors.
+    private static func contrast(_ a: Color, _ b: Color) -> Double {
+        func luminance(_ color: Color) -> Double {
+            var r: CGFloat = 0
+            var g: CGFloat = 0
+            var b: CGFloat = 0
+            var alpha: CGFloat = 0
+            UIColor(color).getRed(&r, green: &g, blue: &b, alpha: &alpha)
+            let linear = [r, g, b].map { c in c <= 0.04045 ? Double(c) / 12.92 : pow((Double(c) + 0.055) / 1.055, 2.4) }
+            return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+        }
+        let (x, y) = (luminance(a), luminance(b))
+        return (max(x, y) + 0.05) / (min(x, y) + 0.05)
+    }
+}
+#endif

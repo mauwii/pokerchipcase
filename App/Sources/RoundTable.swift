@@ -62,7 +62,8 @@ struct RoundTable: View {
                         let at = toward(point, 0.5, in: size)
                         // When the betting round ends, the bet slides into the pot.
                         // ponytail: no pot-to-winner animation yet; add it once the rest feels right.
-                        bet(seat.roundBet).foregroundStyle(theme.onTable).onTableShadow(theme.onTableShadow).position(at).transition(.asymmetric(
+                        // On a plate like the pot: no ink reaches 4.5:1 on the whole Felt Light felt (#176).
+                        bet(seat.roundBet).seatPlate(theme).position(at).transition(.asymmetric(
                             insertion: .opacity,
                             removal: .offset(x: size.width / 2 - at.x, y: size.height / 2 - at.y).combined(with: .opacity)))
                     }
@@ -187,10 +188,7 @@ struct RoundTable: View {
             Text(winners.map(\.0.name).joined(separator: ", ")).font(.caption.bold()).accessibilityIdentifier("winners")
         }
         .lineLimit(1).minimumScaleFactor(0.7)
-        .foregroundStyle(theme.seatText)
-        .padding(.horizontal, 4).padding(.vertical, 2)
-        .background(theme.seat, in: .rect(cornerRadius: 8))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(theme.seatBorder, lineWidth: 1))
+        .seatPlate(theme)
     }
 
     private var pot: some View {
@@ -200,10 +198,7 @@ struct RoundTable: View {
                 chips(3)
                 Text("Pot \(state.potTotal)").font(.headline).monospacedDigit().contentTransition(.numericText())
                     // A plate in every theme: dark ink on Rubin's red felt still fails the audit (3.49 at the edge).
-                    .foregroundStyle(theme.seatText)
-                    .padding(.horizontal, 4).padding(.vertical, 2)
-                    .background(theme.seat, in: .rect(cornerRadius: 8))
-                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(theme.seatBorder, lineWidth: 1))
+                    .seatPlate(theme)
                     .accessibilityIdentifier("pot")
             }
             if state.pots.count > 1 {
@@ -261,6 +256,14 @@ struct RoundTable: View {
 }
 
 private extension View {
+    /// Seat ink on the seat fill with its border: readable on every felt.
+    func seatPlate(_ theme: Theme) -> some View {
+        foregroundStyle(theme.seatText)
+            .padding(.horizontal, 4).padding(.vertical, 2)
+            .background(theme.seat, in: .rect(cornerRadius: 8))
+            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(theme.seatBorder, lineWidth: 1))
+    }
+
     /// A soft dark shadow under light text on a light felt, where the theme asks for it.
     @ViewBuilder func onTableShadow(_ on: Bool) -> some View {
         if on { shadow(color: .black.opacity(0.35), radius: 1) } else { self }
