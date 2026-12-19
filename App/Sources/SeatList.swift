@@ -74,7 +74,7 @@ struct SeatList: View {
             ? Text(delta > 0 ? "+\(delta)" : "−\(-delta)").foregroundStyle(delta > 0 ? theme.green : theme.red)
             : Text("\(seat.stack)")
         return HStack(spacing: 6) {
-            (amount.monospacedDigit() + Text(picked ? " ✓" : "")).bold()
+            amount.monospacedDigit() + Text(picked ? " ✓" : "")
             if state.phase == .betting, seat.roundBet > 0 {
                 HStack(spacing: 2) {
                     Circle().fill(theme.chips[0]).frame(width: 12, height: 12).accessibilityHidden(true)
@@ -85,6 +85,7 @@ struct SeatList: View {
                 .accessibilityLabel("Bet \(seat.roundBet)")
             }
         }
+        .bold()
     }
 
     @ViewBuilder private func status(_ seat: Seat) -> some View {

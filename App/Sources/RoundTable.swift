@@ -39,8 +39,8 @@ struct RoundTable: View {
     var seatState: (Seat) -> SeatMark = { _ in .normal }
     var onTapSeat: ((PlayerID) -> Void)?
     @Environment(\.theme) private var theme
-    /// Points kept for the rest of the screen. Read here, outside the size cap below, so it follows the
-    /// text size the header, stack block and action bar are drawn at.
+    /// Points kept for the rest of the screen. Follows the text size the header, stack block and action bar are
+    /// drawn at, which `TableView` caps at Large for the whole table screen (#153).
     @ScaledMetric private var reserve: CGFloat = 300
 
     var body: some View {
@@ -89,8 +89,6 @@ struct RoundTable: View {
         // iPhone SE the stack number shrinks while the dealer banner shows, so the table keeps its
         // size. Taller phones give everything above those points to the table, up to the screen width.
         .containerRelativeFrame(.vertical) { height, _ in max(height * 0.43, height - reserve) }
-        // The layout constants assume at most this size; larger text would overlap the seats.
-        .dynamicTypeSize(...DynamicTypeSize.large)
     }
 
     private func seatLabel(_ seat: Seat, width: CGFloat) -> some View {

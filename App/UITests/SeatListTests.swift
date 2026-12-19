@@ -48,4 +48,30 @@ final class SeatListTests: XCTestCase {
         app.waitFor(eligible.firstMatch, "isSelected == %@", true, "row not picked")
         app.attachScreenshot("list-showdown")
     }
+
+    func testEveryControlIsReachableAtTheLargestText() {
+        let app = XCUIApplication.launched(debugTable: true, stop: "turn", playerName: "Tester",
+                                           contentSize: "UICTContentSizeCategoryAccessibilityXXXL")
+        app.waitForTableStop("turn")
+        XCTAssertTrue(app.buttons["Fold"].isHittable, "Fold off screen")
+        for prefix in ["Call", "Raise to"] {
+            XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", prefix)).firstMatch.isHittable, prefix)
+        }
+        // The list scrolled to the bar on my turn; the rows and the header are above it.
+        let last = app.seatRows.element(boundBy: 9)
+        for _ in 0..<15 where !last.isHittable { app.scrollViews.firstMatch.swipeDown() }
+        XCTAssertTrue(last.isHittable, "last seat row not reachable")
+        let level = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Level")).firstMatch
+        for _ in 0..<30 where !level.isHittable { app.scrollViews.firstMatch.swipeDown() }
+        XCTAssertTrue(level.isHittable, "header not reachable")
+        app.attachScreenshot("list-ax5")
+    }
+
+    func testTableModeKeepsTheBarOnScreenAtTheLargestText() {
+        let app = XCUIApplication.launched(debugTable: true, stop: "turn", playerName: "Tester",
+                                           contentSize: "UICTContentSizeCategoryAccessibilityXXXL", seatLayout: "table")
+        app.waitForTableStop("turn")
+        XCTAssertTrue(app.buttons["Fold"].isHittable, "Fold off screen")
+        app.attachScreenshot("table-ax5")
+    }
 }

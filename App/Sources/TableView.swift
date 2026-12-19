@@ -54,22 +54,32 @@ struct TableView: View {
             Spacer(minLength: 0)
             bottom.padding(.horizontal)
         }
+        // A fixed layout: the seats and the bar only fit up to this size. The list follows larger text (#153).
+        .dynamicTypeSize(...DynamicTypeSize.large)
     }
 
-    /// The seats as rows; everything scrolls but the bar, which stays reachable at every text size (#129).
+    /// The seats as rows; everything scrolls but the bar, which stays pinned (#129). At accessibility sizes the
+    /// stacked bar would cover most of the screen, so it scrolls at the end and the list scrolls to it on my turn.
     private var listBody: some View {
-        ScrollView {
-            VStack(spacing: 10) {
-                header
-                dealerHint
-                BoardAndPot(state: state)
-                SeatList(state: state, viewer: session.me, seatState: seatState, onTapSeat: onTapSeat)
-                myBlock
+        let inline = typeSize.isAccessibilitySize
+        return ScrollViewReader { proxy in
+            ScrollView {
+                VStack(spacing: 10) {
+                    header
+                    dealerHint
+                    BoardAndPot(state: state)
+                    SeatList(state: state, viewer: session.me, seatState: seatState, onTapSeat: onTapSeat)
+                    myBlock
+                    if inline { bottom.id("bar") }
+                }
+                .padding([.horizontal, .bottom])
             }
-            .padding([.horizontal, .bottom])
-        }
-        .safeAreaInset(edge: .bottom) {
-            bottom.padding(.horizontal).padding(.top, 8).frame(maxWidth: .infinity).background(theme.background)
+            .safeAreaInset(edge: .bottom) {
+                if !inline { bottom.padding(.horizontal).padding(.top, 8).frame(maxWidth: .infinity).background(theme.background) }
+            }
+            .onChange(of: session.legalActions != nil, initial: true) { _, myTurn in
+                if inline, myTurn { withAnimation { proxy.scrollTo("bar", anchor: .bottom) } }
+            }
         }
     }
 
