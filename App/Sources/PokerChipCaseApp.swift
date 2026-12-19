@@ -21,6 +21,7 @@ struct PokerChipCaseApp: App {
         CardBackPattern.checkMonogram()
         ThemeName.checkCardInks()
         NameField.checkEdits()
+        SeatList.checkStatus()
         #endif
     }
 

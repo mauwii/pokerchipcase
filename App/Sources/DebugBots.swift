@@ -34,8 +34,9 @@ import SwiftUI
     /// `-cardBackPattern lattice|medallion|rays|stripes|dots|monogram`.
     static let auto = ProcessInfo.processInfo.arguments.contains("-debugTable")
 
-    /// Launch argument `-debugStop lobby|turn|showdown|payout`, with `-debugTable`: where the host stops
-    /// playing by itself, for screenshots. Without it the host starts the game and plays by hand.
+    /// Launch argument `-debugStop lobby|turn|flop|showdown|payout`, with `-debugTable`: where the host stops
+    /// playing by itself, for screenshots. `flop` is the host's first turn with a board. Without it the host
+    /// starts the game and plays by hand.
     /// In a digital game the host pays out at once, so `showdown` and `payout` both stop at the first
     /// paid-out showdown.
     private static let stop = UserDefaults.standard.string(forKey: "debugStop")
@@ -45,6 +46,16 @@ import SwiftUI
         for _ in 0..<60 where (host.state?.seats.count ?? 0) < maxSeats { try? await Task.sleep(for: .milliseconds(500)) }
         guard stop != "lobby", let me = host.me else { return }
         await host.send(.startTournament(button: me))
+        if stop == "flop" {
+            // The host calls like a bot until the flop is out, then waits for its turn.
+            while let state = host.state, state.board.isEmpty || host.legalActions == nil {
+                if state.board.isEmpty, let legal = host.legalActions, !host.isSending {
+                    await host.act(action(legal, style: .call))
+                }
+                try? await Task.sleep(for: .milliseconds(200))
+            }
+            return
+        }
         guard stop == "showdown" || stop == "payout" else { return }
         // The host calls like a bot until the first showdown, then pays the first eligible player per pot.
         while let state = host.state, !stopsPlaying(state) {
@@ -66,6 +77,9 @@ import SwiftUI
         if style == .raise, let to = legal.minRaiseTo { return .raiseTo(amount: to) }
         return legal.canCheck ? .check : .call
     }
+
+    /// Launch argument `-debugSettings`: the table screen opens Settings at once, for screenshots.
+    static let opensSettings = ProcessInfo.processInfo.arguments.contains("-debugSettings")
 
     /// Launch argument `-debugLongGame`: build a 10-player tournament 200 hands in, time the save, then host it.
     static let long = ProcessInfo.processInfo.arguments.contains("-debugLongGame")

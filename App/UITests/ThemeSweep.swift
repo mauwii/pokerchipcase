@@ -32,16 +32,14 @@ extension XCUIApplication {
 
     /// Picks both in the open Settings sheet and waits until the sheet shows them.
     private func pick(theme: String, brightness: String, on screen: String) {
-        // The menu picker's row reads "Theme, <current theme>".
-        let picker = buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Theme, ")).firstMatch
-        XCTAssertTrue(picker.waitForExistence(timeout: 10), "Settings sheet not shown on \(screen)")
-        picker.tap()
-        // Taps wait for their element and fail naming it, so no extra wait before them.
-        buttons[theme].tap()
+        let tile = buttons[theme]
+        XCTAssertTrue(tile.waitForExistence(timeout: 10), "Settings sheet not shown on \(screen)")
+        tile.tap()
+        // A new theme rebuilds the form, which drops a tap that comes too soon. A launch argument or a missed
+        // tap would keep the old theme: fail instead of auditing it again.
+        waitFor(tile, "isSelected == %@", true, "Theme \(theme) not selected")
         let segment = segmentedControls.buttons[brightness]
         segment.tap()
-        // A launch argument or a missed tap would keep the old theme: fail instead of auditing it again.
-        waitFor(picker, "label == %@", "Theme, \(theme)", "Theme picker does not show \(theme)")
         waitFor(segment, "isSelected == %@", true, "Brightness \(brightness) not selected")
     }
 

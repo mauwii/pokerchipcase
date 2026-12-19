@@ -82,6 +82,9 @@ struct TableScreen: View {
             .alert(failureMessage, isPresented: failure) { Button("OK") { leave() } }
         }
         .sheet(isPresented: $showSettings) { SettingsView() }
+        #if DEBUG
+        .task { if DebugBots.opensSettings { showSettings = true } }
+        #endif
     }
 
     private var failureMessage: String {

@@ -4,11 +4,11 @@ An iOS app that replaces the poker chip case at a Texas Hold'em night among frie
 
 <p>
   <img src="docs/images/lobby.png" width="16%" alt="Lobby with the table code the other players join with">
-  <img src="docs/images/table.png" width="16%" alt="Round table in the Felt theme during a betting round">
-  <img src="docs/images/showdown.png" width="16%" alt="Showdown with real cards: tap the winners on the table, then pay out">
-  <img src="docs/images/payout.png" width="16%" alt="End of a hand with every player's win or loss">
-  <img src="docs/images/cards.png" width="16%" alt="End of a hand with digital cards: the board, every hand and the winning hand">
-  <img src="docs/images/neon.png" width="16%" alt="The table in the Neon theme, dark, with digital hole cards">
+  <img src="docs/images/settings.png" width="16%" alt="Settings with a small table for each theme, brightness, seat layout and the card options">
+  <img src="docs/images/table.png" width="16%" alt="Round table in the Felt theme in the middle of a hand, with the flop in the four-color deck">
+  <img src="docs/images/showdown.png" width="16%" alt="Showdown with real cards in the Rubin theme: tap the winners' seats, then pay out">
+  <img src="docs/images/payout.png" width="16%" alt="End of a hand in the Royal theme, dark: the board, every hand, the winning hand and every player's win or loss">
+  <img src="docs/images/list.png" width="16%" alt="The seat list for large text in the Neon theme, dark, with the dealer and blind tags">
 </p>
 
 ## How a game night works
@@ -30,7 +30,8 @@ No account, no server, no internet. The phones talk directly over the local Wi-F
 - The host's table survives an app restart, and players get their seat back after a dropped connection
 - The host can hand the table over to another player's phone and leave
 - Optional digital cards: the app deals, each player sees only their own hole cards, and the showdown pays out by itself
-- Four themes (Felt, Neon, Rubin, Royal), each light or dark, and a choice of card faces and card backs
+- Four themes (Felt, Neon, Rubin, Royal), each light or dark, and a choice of card faces, card backs and a four-color deck
+- A seat list in place of the round table for large text sizes, or whenever you prefer it
 
 ## Status
 

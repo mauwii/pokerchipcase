@@ -99,15 +99,21 @@ struct SeatList: View {
     }
 
     @ViewBuilder private func status(_ seat: Seat) -> some View {
-        if seat.allIn, state.phase != .handComplete {
-            Text("All-in").font(.footnote.bold())
-        } else if seat.folded {
-            Text("Folded").font(.footnote)
+        switch SeatList.status(allIn: seat.allIn, folded: seat.folded, handComplete: state.phase == .handComplete) {
+        case "All-in"?: Text("All-in").font(.footnote.bold())
+        case let line?: Text(line).font(.footnote)
+        case nil: EmptyView()
         }
         if state.showsCards(of: seat) {
             // The row speaks them as its value (#153).
             CardsText(cards: seat.holeCards, spoken: false).font(.footnote).accessibilityHidden(true)
         }
+    }
+
+    /// The row's status line. Folded comes first: the host can remove a player who is all-in, which folds them.
+    static func status(allIn: Bool, folded: Bool, handComplete: Bool) -> String? {
+        if folded { return "Folded" }
+        return allIn && !handComplete ? "All-in" : nil
     }
 
     private func tag(_ text: String, spoken: String) -> some View {
@@ -143,3 +149,16 @@ struct BoardAndPot: View {
         }
     }
 }
+
+#if DEBUG
+extension SeatList {
+    /// Self-check for `status(allIn:folded:handComplete:)`, run at launch: the app target has no test target.
+    static func checkStatus() {
+        assert(status(allIn: true, folded: false, handComplete: false) == "All-in")
+        assert(status(allIn: true, folded: false, handComplete: true) == nil)
+        assert(status(allIn: false, folded: true, handComplete: false) == "Folded")
+        // The host removed a player who was all-in: removal folds them (review of #129).
+        assert(status(allIn: true, folded: true, handComplete: false) == "Folded")
+    }
+}
+#endif

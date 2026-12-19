@@ -20,6 +20,7 @@ enum KnownAuditIssues {
         KnownAuditIssue(type: .dynamicType, identifier: "backPattern", issue: 144),
         KnownAuditIssue(type: .dynamicType, identifier: "backColorHeader", issue: 144),
         KnownAuditIssue(type: .dynamicType, identifier: "cardsHeader", issue: 144),
+        KnownAuditIssue(type: .dynamicType, identifier: "seatsFooter", issue: 144),
         KnownAuditIssue(type: .dynamicType, identifier: "nearbyHeader", issue: 147),
         KnownAuditIssue(type: .dynamicType, identifier: "nearbyTable", issue: 147),
         KnownAuditIssue(type: .dynamicType, identifier: "nearbySearching", issue: 147),
