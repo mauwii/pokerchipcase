@@ -27,6 +27,20 @@ extension GameState {
         next(after: i) { !$0.isEliminated }!
     }
 
+    /// Seats that post the blinds with the current button; heads-up the button posts the small blind. Nil without a button.
+    func blindIndices() -> (small: Int, big: Int)? {
+        guard let button = buttonIndex else { return nil }
+        let small = activeSeatCount == 2 ? button : nextActive(after: button)
+        return (small, nextActive(after: small))
+    }
+
+    /// The players who posted the small and big blind in the running hand; nil outside betting and showdown.
+    /// Eliminations take effect at hand end, so these stay on the seats that posted.
+    public var blindIDs: (small: PlayerID, big: PlayerID)? {
+        guard phase == .betting || phase == .showdown, let (small, big) = blindIndices() else { return nil }
+        return (seats[small].id, seats[big].id)
+    }
+
     /// Eliminated seats count as folded, so all hand logic only has to check `folded`.
     mutating func startHand<R: RandomNumberGenerator>(using rng: inout R) {
         if config.digitalCards {
@@ -47,10 +61,8 @@ extension GameState {
             seats[i].mayRaise = true
         }
 
-        let button = buttonIndex!
         let level = currentLevel
-        let sb = activeSeatCount == 2 ? button : nextActive(after: button)
-        let bb = nextActive(after: sb)
+        let (sb, bb) = blindIndices()!
         post(level.smallBlind, seat: sb)
         post(level.bigBlind, seat: bb)
         currentBet = level.bigBlind

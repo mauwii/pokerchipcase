@@ -37,10 +37,8 @@ struct TableScreen: View {
                     } else if state.phase == .finished {
                         RankingView(state: state, onLeave: leave)
                     } else {
+                        // Sets the bar's background itself: hidden for the table, opaque for the list (#129).
                         TableView(session: session, state: state)
-                            // iOS 18 keeps the bar's background and hairline once the banner has
-                            // been shown; the table does not scroll, so it never needs them.
-                            .toolbarBackground(.hidden, for: .navigationBar)
                     }
                 } else {
                     ProgressView("Connecting…").foregroundStyle(theme.muted)

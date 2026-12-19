@@ -28,32 +28,15 @@ struct ActionBar: View {
                 // The system track is a faint translucent gray (about 1.3:1 on the room); this line under it, matched
                 // to the iOS 27 track (6 pt, full width), gives it the 3:1 of WCAG 1.4.11.
                 .background(Capsule().fill(theme.muted).frame(height: 6))
-                HStack {
-                    ForEach(quickPicks, id: \.kind) { pick in
-                        Button { raiseTo = pick.raiseTo } label: {
-                            Text("\(label(pick.kind)) \(pick.raiseTo)")
-                                .font(.caption.bold()).lineLimit(1).minimumScaleFactor(0.7)
-                                .foregroundStyle(theme.seatText)
-                                .frame(maxWidth: .infinity).padding(.vertical, 6)
-                                .background(theme.seat, in: Capsule())
-                                .overlay(Capsule().strokeBorder(theme.seatBorder))
-                                .contentShape(Capsule())
-                        }
-                        .accessibilityIdentifier("quickPick")
-                    }
+                // Side by side while the labels fit, else stacked, so no label is cut at large text sizes (#129).
+                ViewThatFits(in: .horizontal) {
+                    HStack { quickPickButtons }
+                    VStack { quickPickButtons }
                 }
             }
-            HStack {
-                Button("Fold", role: .destructive) { request(.fold) }.buttonStyle(ThemeButtonStyle(.fold))
-                if legal?.canCheck ?? false {
-                    Button("Check") { request(.check) }
-                } else {
-                    Button(legal.map { "Call \($0.callAmount)" } ?? "Call") { request(.call) }
-                }
-                if let lo = legal?.minRaiseTo, let hi = legal?.maxRaiseTo {
-                    let x = min(max(raiseTo, lo), hi)
-                    Button(state.currentBet == 0 ? "Bet \(x)" : "Raise to \(x)") { request(.raiseTo(amount: x)) }
-                }
+            ViewThatFits(in: .horizontal) {
+                HStack { actionButtons }
+                VStack { actionButtons }
             }
             .buttonStyle(ThemeButtonStyle())
         }
@@ -70,6 +53,34 @@ struct ActionBar: View {
                 pending = nil
             }
             Button("Cancel", role: .cancel) { pending = nil }
+        }
+    }
+
+    @ViewBuilder private var quickPickButtons: some View {
+        ForEach(quickPicks, id: \.kind) { pick in
+            Button { raiseTo = pick.raiseTo } label: {
+                Text("\(label(pick.kind)) \(pick.raiseTo)")
+                    .font(.caption.bold()).lineLimit(1).minimumScaleFactor(0.7)
+                    .foregroundStyle(theme.seatText)
+                    .frame(maxWidth: .infinity).padding(.vertical, 6)
+                    .background(theme.seat, in: Capsule())
+                    .overlay(Capsule().strokeBorder(theme.seatBorder))
+                    .contentShape(Capsule())
+            }
+            .accessibilityIdentifier("quickPick")
+        }
+    }
+
+    @ViewBuilder private var actionButtons: some View {
+        Button("Fold", role: .destructive) { request(.fold) }.buttonStyle(ThemeButtonStyle(.fold))
+        if legal?.canCheck ?? false {
+            Button("Check") { request(.check) }
+        } else {
+            Button(legal.map { "Call \($0.callAmount)" } ?? "Call") { request(.call) }
+        }
+        if let lo = legal?.minRaiseTo, let hi = legal?.maxRaiseTo {
+            let x = min(max(raiseTo, lo), hi)
+            Button(state.currentBet == 0 ? "Bet \(x)" : "Raise to \(x)") { request(.raiseTo(amount: x)) }
         }
     }
 

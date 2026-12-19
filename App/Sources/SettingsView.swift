@@ -4,6 +4,7 @@ import SwiftUI
 struct SettingsView: View {
     @AppStorage("theme") private var themeName = ThemeName.felt
     @AppStorage("appearance") private var appearance = Appearance.system
+    @AppStorage("seatLayout") private var seatLayout = SeatLayout.auto
     @AppStorage("cardBack") private var cardBack = CardBack.red
     @AppStorage("cardBackPattern") private var cardBackPattern = CardBackPattern.medallion
     @AppStorage("cardFace") private var cardFace = CardFace.classic
@@ -27,6 +28,19 @@ struct SettingsView: View {
                 .themedRow()
 
                 Section {
+                    Picker("Seats", selection: $seatLayout) {
+                        ForEach(SeatLayout.allCases, id: \.self) { Text($0.label).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                } header: {
+                    Text("Seats").foregroundStyle(theme.muted)
+                } footer: {
+                    Text("List follows your text size. Table stays at the Large text size; Auto picks List above it.")
+                        .foregroundStyle(theme.muted)
+                }
+                .themedRow()
+
+                Section {
                     // Reads the stored choices, so it follows every row below.
                     HStack(spacing: 12) {
                         ForEach(["As", "Td"].compactMap(Card.init), id: \.self) { CardFaceView(card: $0, width: 44) }
@@ -45,7 +59,7 @@ struct SettingsView: View {
                         Text("Back pattern").accessibilityIdentifier("backPattern")
                     }
                 } header: {
-                    Text("Cards").foregroundStyle(theme.muted)
+                    Text("Cards").foregroundStyle(theme.muted).accessibilityIdentifier("cardsHeader")
                 }
                 .themedRow()
 

@@ -63,3 +63,27 @@ func invalidConfigRejected(config: TournamentConfig) throws {
     let valid = TournamentConfig.presets.allSatisfy { $0.config.isValid }
     #expect(valid)
 }
+
+@Test func blindsNameTheSmallAndBigBlind() throws {
+    let g = try Game.started()
+    #expect(g.state.blindIDs?.small == "B" && g.state.blindIDs?.big == "C")
+}
+
+@Test func headsUpBlindsStartAtTheButton() throws {
+    let g = try Game.started(["A": 1000, "B": 1000])
+    #expect(g.state.blindIDs?.small == "A" && g.state.blindIDs?.big == "B")
+}
+
+@Test func blindsSkipAnEliminatedSeat() throws {
+    var g = try Game.started(["A": 1000, "B": 1000, "C": 1000, "D": 1000])
+    g.state.seats[1].eliminatedRank = 4
+    #expect(g.state.blindIDs?.small == "C" && g.state.blindIDs?.big == "D")
+}
+
+@Test func noBlindsOutsideAHand() throws {
+    #expect(Game(hostID: "A", hostName: "A", config: .relaxed).state.blindIDs == nil)
+    var g = try Game.started()
+    try g.act(.fold)
+    try g.act(.fold)
+    #expect(g.state.phase == .handComplete && g.state.blindIDs == nil)
+}

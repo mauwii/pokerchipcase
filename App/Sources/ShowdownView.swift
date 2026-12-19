@@ -14,6 +14,7 @@ struct ShowdownView: View {
     @Binding var winners: [Set<PlayerID>]
     @Binding var pot: Int
     @Environment(\.theme) private var theme
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var ready: Bool { winners.count == state.pots.count && !winners.contains { $0.isEmpty } }
 
@@ -21,14 +22,10 @@ struct ShowdownView: View {
         if session.canRunHand {
             VStack(spacing: 8) {
                 if state.pots.count > 1 {
-                    Picker("Pot", selection: $pot) {
-                        ForEach(state.pots.indices, id: \.self) { i in
-                            Text("\(potName(i, of: state.pots.count)) \(state.pots[i].amount)").tag(i)
-                        }
-                    }
-                    .pickerStyle(.segmented)
+                    // Segments cut their labels at accessibility sizes; a menu shows them whole (#153).
+                    if typeSize.isAccessibilitySize { potPicker.pickerStyle(.menu) } else { potPicker.pickerStyle(.segmented) }
                 }
-                Text("Tap the winners on the table").font(.caption).foregroundStyle(theme.muted)
+                Text("Tap the winners' seats").font(.caption).foregroundStyle(theme.muted)
                 Button("Pay out") { payOut() }
                     .buttonStyle(ThemeButtonStyle())
                     .disabled(session.isSending || !ready)
@@ -36,6 +33,14 @@ struct ShowdownView: View {
             .padding(.bottom)
         } else {
             Text("Waiting for \(dealerName(state)) to pick the winners").foregroundStyle(theme.muted).padding(.bottom)
+        }
+    }
+
+    private var potPicker: some View {
+        Picker("Pot", selection: $pot) {
+            ForEach(state.pots.indices, id: \.self) { i in
+                Text("\(potName(i, of: state.pots.count)) \(state.pots[i].amount)").tag(i)
+            }
         }
     }
 

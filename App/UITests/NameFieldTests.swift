@@ -15,6 +15,7 @@ final class NameFieldTests: XCTestCase {
         // A burst past the limit, as from a fast hardware keyboard (#175).
         field.typeText("abcdefghijklmnopqrstuvwxyz1234567890ABCD")
         app.waitFor(field, "value == %@", "abcdefghijklmnopqrstuvwxyz123456", "name field shows more than 32 characters")
+        app.discardSavedGames()
         app.buttons["Create table"].tap()
         XCTAssertEqual(app.textFields["Table name"].value as? String, "abcdefghijklmnopqrstuvwxyz123456's table")
     }

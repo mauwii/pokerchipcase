@@ -52,6 +52,16 @@ enum Appearance: String, CaseIterable {
     }
 }
 
+/// The per-device seat view at the table, stored as `@AppStorage("seatLayout")` (#129).
+enum SeatLayout: String, CaseIterable {
+    case auto, table, list
+
+    var label: String { rawValue.capitalized }
+
+    /// The list replaces the round table: when picked, or on Auto above Large, where the round table stops growing.
+    func showsList(at size: DynamicTypeSize) -> Bool { self == .list || self == .auto && size > .large }
+}
+
 #if DEBUG
 extension Appearance {
     /// Self-check for `migrate(in:)`, run at launch: the app target has no test target.

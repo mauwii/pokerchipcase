@@ -1,6 +1,6 @@
 import XCTest
 
-/// The table screens skip Dynamic Type and clipping until their fixed layout handles larger text (#153).
+/// Table mode is a fixed layout capped at Large; the list is the Dynamic Type layout and its sweeps audit every type (#153).
 private let tableAudit = XCUIAccessibilityAuditType.all.subtracting([.dynamicType, .textClipped])
 
 @MainActor
@@ -17,7 +17,7 @@ final class StartScreenTests: XCTestCase {
     }
 
     func testStartScreenWithASavedGame() {
-        let table = XCUIApplication.launched(debugTable: true, stop: "lobby", playerName: "Tester")
+        let table = XCUIApplication.launched(debugStop: "lobby", playerName: "Tester")
         // The host save exists once the table screen is up.
         XCTAssertTrue(table.buttons["Table"].waitForExistence(timeout: 30), "table screen not shown")
         table.terminate()
@@ -29,14 +29,8 @@ final class StartScreenTests: XCTestCase {
 
     func testStartScreenSweep() {
         let app = XCUIApplication.launched(playerName: "Tester")
-        app.waitFor(app.buttons["Create table"], "isEnabled == %@", true, "start screen did not finish loading")
-        // Discard every save an earlier test left (host game and seat ticket), so the sweep sees a clean start.
-        let discards = app.buttons.matching(NSPredicate(format: "label == %@", "Discard"))
-        while discards.count > 0 {
-            let count = discards.count
-            discards.firstMatch.tap()
-            app.waitFor(discards, "count < %@", count, "saved game not discarded")
-        }
+        // So the sweep sees a clean start.
+        app.discardSavedGames()
         XCTAssertFalse(app.buttons["resumeGame"].exists, "saved game still offered")
         app.sweepThemes(screen: "start", auditsSettings: true) { app.navigationBars.buttons["Settings"].tap() }
     }
@@ -49,7 +43,7 @@ final class TurnTableSweepTests: XCTestCase {
     }
 
     func testTurnTableSweep() {
-        let app = XCUIApplication.launched(debugTable: true, stop: "turn", playerName: "Tester")
+        let app = XCUIApplication.launched(debugStop: "turn", playerName: "Tester")
         app.waitForTableStop("turn")
         app.sweepThemes(screen: "table-turn", auditTypes: tableAudit) { openTableSettings(app) }
     }
@@ -62,8 +56,40 @@ final class PayoutTableSweepTests: XCTestCase {
     }
 
     func testPayoutTableSweep() {
-        let app = XCUIApplication.launched(debugTable: true, stop: "payout", digitalCards: true, fourColorDeck: true, playerName: "Tester")
+        let app = XCUIApplication.launched(debugStop: "payout", deck: .fourColor, playerName: "Tester")
         app.waitForTableStop("payout")
         app.sweepThemes(screen: "table-payout", auditTypes: tableAudit) { openTableSettings(app) }
+    }
+}
+
+@MainActor
+final class ListTurnSweepTests: XCTestCase {
+    override func setUp() async throws {
+        continueAfterFailure = false
+    }
+
+    /// At an accessibility text size, so Auto must pick the list.
+    func testListTurnSweep() {
+        let app = XCUIApplication.launched(debugStop: "turn", playerName: "Tester",
+                                           contentSize: "UICTContentSizeCategoryAccessibilityL")
+        app.waitForTableStop("turn")
+        XCTAssertTrue(app.descendants(matching: .any)["seatRow"].exists, "Auto did not show the list")
+        app.sweepThemes(screen: "list-turn") { openTableSettings(app) }
+    }
+}
+
+@MainActor
+final class ListPayoutSweepTests: XCTestCase {
+    override func setUp() async throws {
+        continueAfterFailure = false
+    }
+
+    func testListPayoutSweep() {
+        let app = XCUIApplication.launched(debugStop: "payout", deck: .fourColor,
+                                           playerName: "Tester", seatLayout: "list")
+        app.waitForTableStop("payout")
+        // No contrast: the audit scrolls this long list itself and measures rows on the move, which fails them
+        // at random. The rows share the seats' plate and inks, which table-payout audits for contrast (#153).
+        app.sweepThemes(screen: "list-payout", auditTypes: .all.subtracting(.contrast)) { openTableSettings(app) }
     }
 }
