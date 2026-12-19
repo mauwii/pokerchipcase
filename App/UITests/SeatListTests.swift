@@ -73,7 +73,6 @@ final class SeatListTests: XCTestCase {
         XCTAssertEqual(app.seatRows.count, 0, "Seats did not switch to Table")
         app.changeSettings {
             app.segmentedControls.buttons["List"].tap()
-            app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Theme, ")).firstMatch.tap()
             app.buttons["Neon"].tap()
         }
         let row = app.seatRows.matching(NSPredicate(format: "label == %@", picked)).firstMatch
@@ -81,7 +80,6 @@ final class SeatListTests: XCTestCase {
         XCTAssertTrue(row.isSelected, "pick lost: \(picked)")
         app.changeSettings {
             app.segmentedControls.buttons["Auto"].tap()
-            app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Theme, ")).firstMatch.tap()
             app.buttons["Felt"].tap()
         }
     }

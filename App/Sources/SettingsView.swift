@@ -17,13 +17,13 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 Section {
-                    Picker("Theme", selection: $themeName) {
-                        ForEach(ThemeName.allCases, id: \.self) { Text($0.label).tag($0) }
-                    }
+                    ThemeTiles(selection: $themeName)
                     Picker("Brightness", selection: $appearance) {
                         ForEach(Appearance.allCases, id: \.self) { Text($0.label).tag($0) }
                     }
                     .pickerStyle(.segmented)
+                } header: {
+                    Text("Theme").foregroundStyle(theme.muted)
                 }
                 .themedRow()
 
@@ -37,6 +37,7 @@ struct SettingsView: View {
                 } footer: {
                     Text("List follows your text size. Table stays at the Large text size; Auto picks List above it.")
                         .foregroundStyle(theme.muted)
+                        .accessibilityIdentifier("seatsFooter")
                 }
                 .themedRow()
 
