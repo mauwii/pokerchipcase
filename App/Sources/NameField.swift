@@ -45,7 +45,7 @@ struct NameField: UIViewRepresentable {
         view.tintColor = UIColor(theme.formTint)
     }
 
-    func sizeThatFits(_ proposal: ProposedViewSize, uiView: UITextView, context: Context) -> CGSize? {
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: UITextView, context _: Context) -> CGSize? {
         guard let width = proposal.width, width.isFinite else { return nil }
         return CGSize(width: width, height: uiView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height)
     }
@@ -59,7 +59,7 @@ struct NameField: UIViewRepresentable {
 
         init(_ parent: NameField) { self.parent = parent }
 
-        func textView(_ textView: UITextView, shouldChangeTextIn range: NSRange, replacementText text: String) -> Bool {
+        func textView(_ textView: UITextView, shouldChangeTextIn _: NSRange, replacementText text: String) -> Bool {
             // Return ends editing; a pasted line break is dropped in textViewDidChange.
             guard text == "\n" else { return true }
             textView.resignFirstResponder()

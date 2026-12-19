@@ -160,7 +160,10 @@ extension ThemeName {
     /// WCAG contrast ratio of two opaque colors.
     private static func contrast(_ a: Color, _ b: Color) -> Double {
         func luminance(_ color: Color) -> Double {
-            var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, alpha: CGFloat = 0
+            var r: CGFloat = 0
+            var g: CGFloat = 0
+            var b: CGFloat = 0
+            var alpha: CGFloat = 0
             UIColor(color).getRed(&r, green: &g, blue: &b, alpha: &alpha)
             let linear = [r, g, b].map { c in c <= 0.04045 ? Double(c) / 12.92 : pow((Double(c) + 0.055) / 1.055, 2.4) }
             return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
